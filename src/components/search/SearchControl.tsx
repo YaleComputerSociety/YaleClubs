@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import SearchBar from "./SearchBar";
 import DisplayHeader from "../catalog/DisplayHeader";
 import FilterModal from "./FilterModal";
@@ -7,6 +7,7 @@ import Trie from "./Trie";
 import Image from "next/image";
 import { ArrowUp, SlidersHorizontal } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { buildPreferenceScorer } from "@/lib/clubPreferences";
 
 interface SearchControlProps {
   children: React.ReactNode;
@@ -138,6 +139,13 @@ const SearchControl = ({
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  const preferenceScores = useMemo(() => {
+    if (!isLoggedIn || followedClubs.length === 0) return null;
+    const followedIds = new Set(followedClubs);
+    const scorer = buildPreferenceScorer(clubs.filter((club) => followedIds.has(club._id.toString())));
+    if (!scorer) return null;
+    return new Map(clubs.map((club) => [club._id.toString(), scorer(club)]));
+  }, [clubs, followedClubs, isLoggedIn]);
 
   // Initialize Trie with club names and aliases along with a mapping for lookups.
   useEffect(() => {
@@ -239,6 +247,11 @@ const SearchControl = ({
       .filter((club) => (showFollowedOnly ? followedClubs.includes(club._id.toString()) : true));
 
     const sortedFilteredClubs = filteredClubs.sort((a, b) => {
+      if (preferenceScores) {
+        const difference =
+          (preferenceScores.get(b._id.toString()) ?? 0) - (preferenceScores.get(a._id.toString()) ?? 0);
+        if (difference !== 0) return difference;
+      }
       if (b.followers !== a.followers) {
         return b.followers - a.followers;
       }
@@ -261,6 +274,7 @@ const SearchControl = ({
     followedClubs,
     showFollowedOnly,
     searchKeyToClubName,
+    preferenceScores,
   ]);
 
   const filterPanel = (mobile: boolean) => (
