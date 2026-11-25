@@ -193,6 +193,41 @@ function normalizeUrl(value?: string): string | undefined {
   return undefined;
 }
 
+const IMAGE_EXTENSION = /\.(jpe?g|png|gif|webp|avif|bmp)$/i;
+const NON_IMAGE_EXTENSION = /\.(pdf|docx?|pptx?|xlsx?|txt|zip)$/i;
+
+/**
+ * True for a URL we can show as a cover image. Flyers are often PDFs, which an <img> can't
+ * render, and an event without its own photo gets a stock placeholder from YaleConnect,
+ * which we replace with our own default image.
+ */
+export function isUsableImageUrl(url?: string): url is string {
+  if (!url) return false;
+  let path: string;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    return false;
+  }
+  if (NON_IMAGE_EXTENSION.test(path)) return false;
+  // Uploads live under /upload/; anything else on YaleConnect (e.g. /images/...) is a site asset.
+  if (/(^|\.)yaleconnect\.yale\.edu$/i.test(new URL(url).hostname) && !/^\/upload\//i.test(path)) return false;
+  if (/(^|[/_-])(default|placeholder|no[-_]?image)([/_.-]|$)/i.test(path)) return false;
+  return true;
+}
+
+/**
+ * The event's cover image: the event photo if it has one, else the flyer when the flyer
+ * is an image. Returns undefined when the event has no usable image.
+ */
+export function pickCoverImage(item: YaleConnectRssItem): string | undefined {
+  const photo = normalizeUrl(item.eventPhotoFullUrl);
+  const flyer = normalizeUrl(item.eventFlyerFullUrl);
+  const candidates = [photo, flyer].filter(isUsableImageUrl);
+  // Prefer a candidate with an image extension; URLs without one (CDN links) come next.
+  return candidates.find((u) => IMAGE_EXTENSION.test(new URL(u).pathname)) ?? candidates[0];
+}
+
 function extractTopics(item: YaleConnectRssItem): string[] {
   let raw: string[] = [];
   const sep = item.eventTopicsSeparated;
@@ -285,6 +320,7 @@ export function mapYaleConnectItem(
   const description = htmlToPlainText(item.fullDescription || item.description || "");
   const externalLink = normalizeUrl(item.eventLink);
   const locationHidden = isHiddenLocation(item.eventLocation);
+  const cover = pickCoverImage(item);
 
   return {
     externalId,
@@ -301,8 +337,9 @@ export function mapYaleConnectItem(
     // Only a real sign-up link; the YaleConnect page itself is externalLink.
     registrationLink: normalizeUrl(item.eventExternalRegistrationLink),
     externalLink,
-    flyer: normalizeUrl(item.eventFlyerFullUrl) ?? normalizeUrl(item.eventPhotoFullUrl),
-    imageAlt: cleanText(item.eventPhotoAltText),
+    // Shown as the event's cover image on cards, the popup and the event page.
+    flyer: cover,
+    imageAlt: cover ? cleanText(item.eventPhotoAltText) : undefined,
     icalLink: normalizeUrl(item.iCalLink),
     eventType,
     hostCategory: cleanText(item.groupType),

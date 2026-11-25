@@ -1,9 +1,9 @@
 "use client";
 
 import { IEvent, Tag } from "@/lib/models/Event";
-import Image from "next/image";
 import { TagBlock } from "./TagBlock";
 import EventLocation from "@/components/events/EventLocation";
+import EventCoverImage from "@/components/events/EventCoverImage";
 
 type FeaturedEventCardProps = {
   event: IEvent;
@@ -13,8 +13,8 @@ type FeaturedEventCardProps = {
 const FeaturedEventCard = ({ event, onClick }: FeaturedEventCardProps) => {
   return (
     <div className="relative w-full h-96 rounded-xl overflow-hidden cursor-pointer group" onClick={onClick}>
-      <Image
-        src={event?.flyer && event?.flyer.trim() !== "" ? event?.flyer : "/assets/default-background.png"}
+      <EventCoverImage
+        src={event?.flyer}
         alt={event.imageAlt || "Event Flyer"}
         fill
         className="object-cover transition-transform duration-300 group-hover:scale-105"

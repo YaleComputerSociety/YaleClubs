@@ -1,11 +1,11 @@
 import connectToDatabase from "@/lib/mongodb";
 import Event, { IEvent } from "@/lib/models/Event";
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import EventSourceDetails from "@/components/events/EventSourceDetails";
 import { formatEventTimeRange } from "@/lib/utils";
 import EventLocation from "@/components/events/EventLocation";
+import EventCoverImage from "@/components/events/EventCoverImage";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -68,8 +68,8 @@ export default async function EventDetailPage({ params }: PageProps) {
       <main className="min-h-screen flex items-center justify-center px-4 py-10 bg-gray-50">
         <div className="w-full max-w-3xl bg-white rounded-2xl shadow-lg overflow-hidden">
           <div className="relative w-full aspect-[2/1] bg-gray-100">
-            <Image
-              src={event.flyer && event.flyer.trim() !== "" ? event.flyer : "/assets/default-background.png"}
+            <EventCoverImage
+              src={event.flyer}
               alt={event.imageAlt || "Event Flyer"}
               fill
               className="object-cover"

@@ -1,7 +1,7 @@
-import Image from "next/image";
 import { IEvent, Tag } from "@/lib/models/Event";
 import { TagBlock } from "./TagBlock";
 import EventLocation from "@/components/events/EventLocation";
+import EventCoverImage from "@/components/events/EventCoverImage";
 
 type EventCardProps = {
   event: IEvent;
@@ -12,8 +12,8 @@ const EventCard = ({ event, onClick }: EventCardProps) => {
   return (
     <div onClick={onClick} className="flex flex-col cursor-pointer rounded-lg">
       <div className="aspect-square relative mb-4 border border-gray-100 rounded-lg">
-        <Image
-          src={event.flyer && event.flyer.trim() !== "" ? event.flyer : "/assets/default-background.png"}
+        <EventCoverImage
+          src={event.flyer}
           alt={event.imageAlt || "Event Flyer"}
           fill
           className="rounded-xl object-cover"

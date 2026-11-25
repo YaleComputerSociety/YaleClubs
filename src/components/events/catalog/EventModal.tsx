@@ -12,6 +12,7 @@ import { IClub } from "@/lib/models/Club";
 import { useAuth } from "@/contexts/AuthContext";
 import { FaTrash } from "react-icons/fa";
 import axios from "axios";
+import EventCoverImage from "@/components/events/EventCoverImage";
 type EventModalProps = {
   event: IEvent;
   associatedClubLeaders: ClubLeader[];
@@ -124,13 +125,7 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
         <EditDeleteButton />
 
         <div className="relative w-full aspect-square shadow-lg">
-          <Image
-            src={event.flyer || "/assets/default-background.png"}
-            alt={event.imageAlt || "Flyer"}
-            className="object-cover"
-            fill
-            priority
-          />
+          <EventCoverImage src={event.flyer} alt={event.imageAlt || "Flyer"} className="object-cover" fill priority />
         </div>
 
         <div className="max-w-lg mx-auto p-4 sm:p-6">

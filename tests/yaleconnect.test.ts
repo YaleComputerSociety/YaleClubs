@@ -10,6 +10,8 @@ import {
   mapTags,
   mapYaleConnectItem,
   mergeSignedInLocations,
+  pickCoverImage,
+  isUsableImageUrl,
   parseYaleConnectRss,
 } from "@/lib/yaleconnect";
 import { EventLocationType, Tag } from "@/lib/models/Event";
@@ -202,5 +204,63 @@ describe("YaleConnect feed", () => {
     expect(htmlToPlainText("Use this link: < tinyurl.com/x > to sign up<!-- note -->")).toBe(
       "Use this link: < tinyurl.com/x > to sign up",
     );
+  });
+});
+
+describe("event cover image", () => {
+  const YC = "https://yaleconnect.yale.edu";
+
+  it("uses the event photo", () => {
+    expect(pickCoverImage({ eventPhotoFullUrl: `${YC}/upload/yale/2026/photo.jpg` })).toBe(
+      `${YC}/upload/yale/2026/photo.jpg`,
+    );
+  });
+
+  it("prefers the photo over an image flyer", () => {
+    expect(
+      pickCoverImage({ eventPhotoFullUrl: `${YC}/upload/a.png`, eventFlyerFullUrl: `${YC}/upload/flyer.png` }),
+    ).toBe(`${YC}/upload/a.png`);
+  });
+
+  it("falls back to the flyer when there is no photo", () => {
+    expect(pickCoverImage({ eventFlyerFullUrl: `${YC}/upload/flyer.png` })).toBe(`${YC}/upload/flyer.png`);
+  });
+
+  it("skips a PDF flyer", () => {
+    expect(pickCoverImage({ eventFlyerFullUrl: `${YC}/upload/flyer.pdf` })).toBeUndefined();
+    expect(
+      pickCoverImage({ eventPhotoFullUrl: `${YC}/images/default_event.png`, eventFlyerFullUrl: `${YC}/upload/f.pdf` }),
+    ).toBeUndefined();
+  });
+
+  it("skips YaleConnect's stock placeholder images", () => {
+    expect(isUsableImageUrl(`${YC}/images/default_event.png`)).toBe(false);
+    expect(isUsableImageUrl(`${YC}/upload/yale/default-event-photo.jpg`)).toBe(false);
+    expect(pickCoverImage({ eventPhotoFullUrl: `${YC}/images/default_event.png` })).toBeUndefined();
+  });
+
+  it("resolves relative upload paths", () => {
+    expect(pickCoverImage({ eventPhotoFullUrl: "/upload/yale/p.jpeg" })).toBe(`${YC}/upload/yale/p.jpeg`);
+  });
+
+  it("accepts images on other hosts", () => {
+    expect(isUsableImageUrl("https://images.example-cdn.com/abc123")).toBe(true);
+    expect(isUsableImageUrl("not a url")).toBe(false);
+  });
+
+  it("maps the cover and drops alt text when there is no image", () => {
+    const base = {
+      eventId: "1",
+      title: "T",
+      eventStartDateTime: "2026-12-01T10:00:00-05:00",
+      eventPhotoAltText: "people",
+    };
+    expect(mapYaleConnectItem({ ...base, eventPhotoFullUrl: `${YC}/upload/p.jpg` })).toMatchObject({
+      flyer: `${YC}/upload/p.jpg`,
+      imageAlt: "people",
+    });
+    const none = mapYaleConnectItem({ ...base, eventFlyerFullUrl: `${YC}/upload/f.pdf` });
+    expect(none?.flyer).toBeUndefined();
+    expect(none?.imageAlt).toBeUndefined();
   });
 });
