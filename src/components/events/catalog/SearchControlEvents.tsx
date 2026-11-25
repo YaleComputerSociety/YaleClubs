@@ -17,6 +17,7 @@ import {
   SourceOption,
   WHERE_LABELS,
   WHERE_OPTIONS,
+  hasEnded,
 } from "@/lib/eventFilters";
 import { IClub } from "@/lib/models/Club";
 import { IEvent } from "@/lib/models/Event";
@@ -207,13 +208,13 @@ const SearchControlEvent = ({
         selectedTags.length > 0 ? selectedTags.some((tag) => event.tags?.includes(tag as Tag)) : true,
       );
 
-    // Split filtered events into upcoming and past, then sort each
+    // Split into upcoming (including ongoing) and past, then sort each
     const upcoming = sortEvents(
-      filteredEvents.filter((event) => new Date(event.start) >= now),
+      filteredEvents.filter((event) => !hasEnded(event, now)),
       sort,
     );
     const past = sortEvents(
-      filteredEvents.filter((event) => new Date(event.start) < now),
+      filteredEvents.filter((event) => hasEnded(event, now)),
       sort,
       true,
     );

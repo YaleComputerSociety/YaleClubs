@@ -8,6 +8,8 @@ import {
   eventTypesIn,
   filterEvents,
   sortEvents,
+  hasEnded,
+  eventEndTime,
 } from "@/lib/eventFilters";
 
 // Wednesday, Nov 11 2026, 3:00 PM local time
@@ -134,5 +136,31 @@ describe("saving filters in the page address", () => {
       ...DEFAULT_PAGE_STATE,
       types: ["Social"],
     });
+  });
+});
+
+describe("ongoing and ended events", () => {
+  it("counts an event as ended only after its end time", () => {
+    expect(hasEnded({ start: at(1), end: at(20) }, now)).toBe(false); // started, still running
+    expect(hasEnded({ start: at(10), end: at(10, 13) }, now)).toBe(true);
+    expect(hasEnded({ start: at(11, 14), end: at(11, 16) }, now)).toBe(false); // in progress now
+    expect(hasEnded({ start: at(12) }, now)).toBe(false);
+  });
+
+  it("falls back to the start time without a usable end", () => {
+    expect(hasEnded({ start: at(11, 14) }, now)).toBe(true);
+    expect(eventEndTime({ start: at(5), end: at(4) })).toBe(at(5).getTime()); // end before start
+    expect(eventEndTime({ start: at(5), end: "not a date" })).toBe(at(5).getTime());
+  });
+
+  it("includes ongoing events in date windows they overlap", () => {
+    const series = ev("Sep-Dec series", new Date(2026, 8, 6, 19), { end: new Date(2026, 11, 6, 20) });
+    const finished = ev("Finished last week", at(2), { end: at(4) });
+    const later = ev("Starts next month", new Date(2026, 11, 5), { end: new Date(2026, 11, 9) });
+    const list = [series, finished, later];
+    const f = (date: any) => names(filterEvents(list, { ...DEFAULT_FILTERS, date }, now));
+    expect(f("today")).toEqual(["Sep-Dec series"]);
+    expect(f("week")).toEqual(["Sep-Dec series"]);
+    expect(f("month")).toEqual(["Sep-Dec series", "Starts next month"]);
   });
 });

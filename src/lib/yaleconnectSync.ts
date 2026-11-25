@@ -10,12 +10,15 @@ import {
   YALECONNECT_RSS_URL,
   YALECONNECT_SYNC_USER,
 } from "@/lib/yaleconnect";
+import { hasEnded } from "@/lib/eventFilters";
 
 export interface YaleConnectSyncResult {
   feedItems: number;
   publicItems: number;
   authenticatedLocations: number;
   skippedInvalid: number;
+  /** Feed items left out because they have already ended. */
+  skippedEnded: number;
   matchedToClub: number;
   inserted: number;
   /** Existing events re-written by this run (every run refreshes lastSyncedAt). */
@@ -29,9 +32,9 @@ export interface YaleConnectSyncResult {
  *
  * - Events are keyed on (source = "yaleconnect", externalId = YaleConnect eventId),
  *   so running the sync repeatedly is safe.
- * - Upcoming YaleConnect events that disappeared from the feed (cancelled, deleted
- *   or made private) are removed. Past events are kept so they still show under
- *   "past events", since the feed only contains events that haven't ended yet.
+ * - Only events that are ongoing or upcoming are kept. Every run removes YaleConnect
+ *   events that have ended, and any that disappeared from the feed (cancelled,
+ *   deleted or made private).
  * - Events created on YaleClubs itself are never touched.
  */
 export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
@@ -75,6 +78,7 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
   const clubNameByYaleConnectId = new Map(clubs.map((c) => [c.yaleConnectId, c.name]));
 
   let skippedInvalid = 0;
+  let skippedEnded = 0;
   let matchedToClub = 0;
   const seenIds: string[] = [];
   const operations = [];
@@ -83,6 +87,10 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
     const mapped = mapYaleConnectItem(item, clubNameByYaleConnectId);
     if (!mapped) {
       skippedInvalid++;
+      continue;
+    }
+    if (hasEnded(mapped, now)) {
+      skippedEnded++;
       continue;
     }
     if (clubNameByYaleConnectId.has(Number(item.groupId))) matchedToClub++;
@@ -109,12 +117,21 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
     });
   }
 
-  const writeResult = operations.length ? await Event.bulkWrite(operations, { ordered: false }) : null;
+  // The delete below removes everything not in seenIds, so never run it on an empty list.
+  if (seenIds.length === 0) {
+    throw new Error(
+      `YaleConnect feed had no current or upcoming public events (${skippedInvalid} invalid, ${skippedEnded} ended); aborting sync.`,
+    );
+  }
 
+  const writeResult = await Event.bulkWrite(operations, { ordered: false });
+
+  // Keep exactly the ongoing and upcoming events just written. This drops events that
+  // have ended since the last run and ones YaleConnect removed or made private.
+  // (The empty-feed guard above keeps a broken feed from emptying this list.)
   const { deletedCount } = await Event.deleteMany({
     source: EventSource.YaleConnect,
     externalId: { $nin: seenIds },
-    start: { $gte: now },
   });
 
   return {
@@ -122,9 +139,10 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
     publicItems: publicItems.length,
     authenticatedLocations,
     skippedInvalid,
+    skippedEnded,
     matchedToClub,
-    inserted: writeResult?.upsertedCount ?? 0,
-    refreshed: writeResult?.matchedCount ?? 0,
+    inserted: writeResult.upsertedCount ?? 0,
+    refreshed: writeResult.matchedCount ?? 0,
     removed: deletedCount ?? 0,
     durationMs: Date.now() - startedAt,
   };

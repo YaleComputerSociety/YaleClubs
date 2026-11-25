@@ -14,6 +14,7 @@ import Catalog from "@/components/events/catalog/Catalog";
 import { MdLockOutline } from "react-icons/md";
 
 import { IEvent } from "@/lib/models/Event";
+import { hasEnded } from "@/lib/eventFilters";
 import { IClub } from "@/lib/models/Club";
 import CreateEventButton from "@/components/events/update/CreateEventButton";
 
@@ -106,11 +107,11 @@ export default function EventsPage() {
         // Split and sort events
         const now = new Date();
         const upcoming = eventsResponse.data
-          .filter((event) => new Date(event.start) >= now)
+          .filter((event) => !hasEnded(event, now))
           .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
 
         const past = eventsResponse.data
-          .filter((event) => new Date(event.start) < now)
+          .filter((event) => hasEnded(event, now))
           .sort((a, b) => new Date(b.start).getTime() - new Date(a.start).getTime());
 
         setCurrentUpcomingEvents(upcoming);

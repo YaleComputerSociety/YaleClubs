@@ -46,8 +46,23 @@ export interface EventFilterOptions {
 export const DEFAULT_FILTERS: EventFilterOptions = { date: "any", source: "all", where: [], eventTypes: [] };
 
 type FilterableEvent = Pick<IEvent, "name" | "start" | "source" | "locationType" | "eventType"> & {
+  end?: Date | string | undefined;
   createdAt?: Date | string;
 };
+
+type TimedEvent = { start: Date | string; end?: Date | string | null | undefined };
+
+/** When an event finishes: its end time when valid and not before the start, else its start. */
+export function eventEndTime(event: TimedEvent): number {
+  const start = new Date(event.start).getTime();
+  const end = event.end ? new Date(event.end).getTime() : NaN;
+  return Number.isFinite(end) && end >= start ? end : start;
+}
+
+/** True once an event is over. Events that started but haven't ended (ongoing) are not. */
+export function hasEnded(event: TimedEvent, now: Date = new Date()): boolean {
+  return eventEndTime(event) < now.getTime();
+}
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -91,8 +106,10 @@ export function filterEvents<T extends FilterableEvent>(
     if (options.where.length && !(event.locationType && options.where.includes(event.locationType))) return false;
     if (options.eventTypes.length && !(event.eventType && options.eventTypes.includes(event.eventType))) return false;
     if (window) {
+      // Match when the event's [start, end] overlaps the window, so an ongoing event
+      // (e.g. a weekly series running Sep–Dec) counts as happening "this week".
       const start = new Date(event.start).getTime();
-      if (start < window[0].getTime() || start >= window[1].getTime()) return false;
+      if (start >= window[1].getTime() || eventEndTime(event) < window[0].getTime()) return false;
     }
     return true;
   });

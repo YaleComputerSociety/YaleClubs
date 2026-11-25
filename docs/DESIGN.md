@@ -86,11 +86,13 @@ Mapping decisions:
 3. If configured, fetch the feed with a server-side session cookie and merge only eligible
    sign-in-only locations by event ID; fall back to anonymous values on failure.
 4. Load clubs whose `yaleConnectId` appears in the feed; map group ID -> club name.
-5. One unordered `bulkWrite` of `updateOne` upserts keyed on `(source, externalId)`. Fields are
+5. Skip items that have already ended. One unordered `bulkWrite` of `updateOne` upserts keyed on `(source, externalId)`. Fields are
    `$set` (or `$unset` when now missing); `createdBy` is `$setOnInsert`.
-6. Delete `source: yaleconnect` events with `start >= now` whose `externalId` is not in the feed
-   (cancelled, deleted or made private). Past events are kept because the feed only lists
-   upcoming ones, and the Past Events list needs them.
+6. Delete every `source: yaleconnect` event whose `externalId` was not just written. Only
+   ongoing and upcoming events are kept: anything that has ended (its `end`, or `start` when
+   there is no valid end, is before now) is skipped in step 5 and removed here, along with events
+   YaleConnect cancelled, deleted or made private. If nothing current is left to write, the sync
+   throws instead of deleting.
 
 The sync is idempotent; running it twice in a row inserts and deletes nothing.
 
@@ -127,6 +129,9 @@ All logic is in `src/lib/eventFilters.ts`; `SearchControlEvents` only holds stat
 
 - Pipeline: search (existing Trie) -> `filterEvents` (date window, source, where, type) ->
   clubs / tags (existing) -> split upcoming / past -> `sortEvents` for each.
+- Upcoming means not yet ended (`hasEnded`), so ongoing events (started, not over) are listed
+  with upcoming ones. A date window matches when the event's start-to-end range overlaps it.
+  Past Events now only holds YaleClubs-created events, since ended YaleConnect events are removed.
 - Within a control, several picks match any; across controls, all must match.
 - Date windows use the viewer's local time: today; this week through Sunday; this weekend
   Saturday to Sunday (on a Sunday, just today); next 31 days.
