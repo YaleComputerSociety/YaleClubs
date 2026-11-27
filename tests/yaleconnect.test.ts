@@ -234,6 +234,7 @@ describe("event cover image", () => {
   });
 
   it("skips YaleConnect's stock placeholder images", () => {
+    expect(isUsableImageUrl(`${YC}/images/listing-default.png`)).toBe(false); // the one YaleConnect's listing uses
     expect(isUsableImageUrl(`${YC}/images/default_event.png`)).toBe(false);
     expect(isUsableImageUrl(`${YC}/upload/yale/default-event-photo.jpg`)).toBe(false);
     expect(pickCoverImage({ eventPhotoFullUrl: `${YC}/images/default_event.png` })).toBeUndefined();
