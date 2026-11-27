@@ -13,13 +13,15 @@ type FeaturedEventCardProps = {
 const FeaturedEventCard = ({ event, onClick }: FeaturedEventCardProps) => {
   return (
     <div className="relative w-full h-96 rounded-xl overflow-hidden cursor-pointer group" onClick={onClick}>
-      <EventCoverImage
-        src={event?.flyer}
-        alt={event.imageAlt || "Event Flyer"}
-        fill
-        className="object-cover transition-transform duration-300 group-hover:scale-105"
-        priority
-      />
+      <div className="absolute inset-0">
+        <EventCoverImage
+          src={event?.flyer}
+          alt={event.imageAlt || "Event Flyer"}
+          imageClassName="transition-transform duration-300 group-hover:scale-105"
+          sizes="100vw"
+          priority
+        />
+      </div>
 
       <>
         <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-transparent" />

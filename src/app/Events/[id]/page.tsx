@@ -67,15 +67,13 @@ export default async function EventDetailPage({ params }: PageProps) {
       </Link>
       <main className="min-h-screen flex items-center justify-center px-4 py-10 bg-gray-50">
         <div className="w-full max-w-3xl bg-white rounded-2xl shadow-lg overflow-hidden">
-          <div className="relative w-full aspect-[2/1] bg-gray-100">
-            <EventCoverImage
-              src={event.flyer}
-              alt={event.imageAlt || "Event Flyer"}
-              fill
-              className="object-cover"
-              priority
-            />
-          </div>
+          <EventCoverImage
+            src={event.flyer}
+            alt={event.imageAlt || "Event Flyer"}
+            ratio="auto"
+            sizes="(min-width: 768px) 768px, 100vw"
+            priority
+          />
           <div className="p-6">
             <h1 className="text-2xl font-bold mb-2">{event.name}</h1>
             <div className="text-gray-700 mb-3">

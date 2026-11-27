@@ -1,7 +1,7 @@
 import { IEvent, Tag } from "@/lib/models/Event";
 import { TagBlock } from "./TagBlock";
 import EventLocation from "@/components/events/EventLocation";
-import EventCoverImage from "@/components/events/EventCoverImage";
+import EventCoverImage, { EVENT_BANNER_RATIO } from "@/components/events/EventCoverImage";
 
 type EventCardProps = {
   event: IEvent;
@@ -11,15 +11,14 @@ type EventCardProps = {
 const EventCard = ({ event, onClick }: EventCardProps) => {
   return (
     <div onClick={onClick} className="flex flex-col cursor-pointer rounded-lg">
-      <div className="aspect-square relative mb-4 border border-gray-100 rounded-lg">
-        <EventCoverImage
-          src={event.flyer}
-          alt={event.imageAlt || "Event Flyer"}
-          fill
-          className="rounded-xl object-cover"
-          priority
-        />
-      </div>
+      <EventCoverImage
+        src={event.flyer}
+        alt={event.imageAlt || "Event Flyer"}
+        ratio={EVENT_BANNER_RATIO}
+        className="mb-4 rounded-xl border border-gray-100"
+        sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, (min-width: 640px) 50vw, 100vw"
+        priority
+      />
 
       <div className="flex flex-col gap-y-1">
         <div className="text-lg font-semibold line-clamp-1">{event.name}</div>

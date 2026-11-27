@@ -124,9 +124,14 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
 
         <EditDeleteButton />
 
-        <div className="relative w-full aspect-square shadow-lg">
-          <EventCoverImage src={event.flyer} alt={event.imageAlt || "Flyer"} className="object-cover" fill priority />
-        </div>
+        <EventCoverImage
+          src={event.flyer}
+          alt={event.imageAlt || "Flyer"}
+          ratio="auto"
+          className="shadow-lg"
+          sizes="(min-width: 768px) 720px, 100vw"
+          priority
+        />
 
         <div className="max-w-lg mx-auto p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
