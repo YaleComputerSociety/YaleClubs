@@ -39,8 +39,12 @@ export interface YaleConnectRssItem {
   eventStartDateTime?: string;
   eventEndDateTime?: string;
   eventLocation?: string;
+  /** YaleConnect's cropped copy of the photo (an "e3_" file). */
   eventPhotoFullUrl?: string;
+  /** The photo as the club uploaded it, uncropped. */
+  eventOriginalPhotoFullUrl?: string;
   eventFlyerFullUrl?: string;
+  eventOriginalFlyerFullUrl?: string;
   eventPhotoAltText?: string;
   iCalLink?: string;
   eventLink?: string;
@@ -217,13 +221,21 @@ export function isUsableImageUrl(url?: string): url is string {
 }
 
 /**
- * The event's cover image: the event photo if it has one, else the flyer when the flyer
- * is an image. Returns undefined when the event has no usable image.
+ * The event's cover image, uncropped when possible. YaleConnect gives two copies of each
+ * picture: the file the club uploaded (`eventOriginal...`) and its own cropped copy, which
+ * can cut off flyer text. Order: original photo, cropped photo, original flyer, cropped
+ * flyer, skipping any that isn't an image (e.g. a PDF flyer) or is a stock placeholder.
+ * Returns undefined when the event has no usable image.
  */
 export function pickCoverImage(item: YaleConnectRssItem): string | undefined {
-  const photo = normalizeUrl(item.eventPhotoFullUrl);
-  const flyer = normalizeUrl(item.eventFlyerFullUrl);
-  const candidates = [photo, flyer].filter(isUsableImageUrl);
+  const candidates = [
+    item.eventOriginalPhotoFullUrl,
+    item.eventPhotoFullUrl,
+    item.eventOriginalFlyerFullUrl,
+    item.eventFlyerFullUrl,
+  ]
+    .map(normalizeUrl)
+    .filter(isUsableImageUrl);
   // Prefer a candidate with an image extension; URLs without one (CDN links) come next.
   return candidates.find((u) => IMAGE_EXTENSION.test(new URL(u).pathname)) ?? candidates[0];
 }

@@ -12,8 +12,20 @@ export const DEFAULT_EVENT_IMAGE = "/assets/default-background.png";
  */
 export const EVENT_BANNER_RATIO = 2;
 
-/** How far (as a ratio) an image's shape may differ from its frame and still fill it. */
-const FILL_TOLERANCE = 1.2;
+/**
+ * How far (as a ratio) an image's shape may differ from its frame and still fill it.
+ * 1.1 trims at most ~5% from each edge, so text near an edge isn't cut off.
+ */
+const FILL_TOLERANCE = 1.1;
+
+/**
+ * YaleConnect keeps a cropped copy of every upload next to the original, with "e3_" before
+ * the file name. When an original fails to load we try that copy before the default image.
+ */
+export function yaleConnectCroppedCopy(url: string): string | null {
+  const match = url.match(/^(https:\/\/yaleconnect\.yale\.edu\/upload\/.*\/)(image_upload_[^/]+)$/i);
+  return match ? `${match[1]}e3_${match[2]}` : null;
+}
 
 /** Shape of the frame for `ratio="auto"`: the image's own shape, kept between square and 2:1. */
 const AUTO_MIN_RATIO = 1;
@@ -121,7 +133,9 @@ export default function EventCoverImage({
           if (img.naturalWidth && img.naturalHeight) setImageRatio(img.naturalWidth / img.naturalHeight);
         }}
         onError={() => {
-          if (current !== DEFAULT_EVENT_IMAGE) setCurrent(DEFAULT_EVENT_IMAGE);
+          if (current === DEFAULT_EVENT_IMAGE) return;
+          setImageRatio(null);
+          setCurrent(yaleConnectCroppedCopy(current) ?? DEFAULT_EVENT_IMAGE);
         }}
       />
     </div>

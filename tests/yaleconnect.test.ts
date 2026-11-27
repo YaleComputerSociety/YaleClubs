@@ -210,6 +210,47 @@ describe("YaleConnect feed", () => {
 describe("event cover image", () => {
   const YC = "https://yaleconnect.yale.edu";
 
+  // Real values from the feed (Yale Forest Forum and Confluence, Nov 2026).
+  it("uses the uncropped original photo over YaleConnect's cropped copy", () => {
+    expect(
+      pickCoverImage({
+        eventPhotoFullUrl: `${YC}/upload/yale/2026/e3_image_upload_5171756_Fall26_YC_Header2jpg_8dc4320b_611155422.jpeg`,
+        eventOriginalPhotoFullUrl: `${YC}/upload/yale/2026/image_upload_5171756_Fall26_YC_Header2jpg_8dc4320b_611155422.jpeg`,
+        eventFlyerFullUrl: "",
+        eventOriginalFlyerFullUrl: "",
+      }),
+    ).toBe(`${YC}/upload/yale/2026/image_upload_5171756_Fall26_YC_Header2jpg_8dc4320b_611155422.jpeg`);
+  });
+
+  it("prefers the original photo over an original flyer", () => {
+    expect(
+      pickCoverImage({
+        eventPhotoFullUrl: `${YC}/upload/yale/2026/e3_image_upload_4862825_Confluence_Poster_11415746.png`,
+        eventOriginalPhotoFullUrl: `${YC}/upload/yale/2026/image_upload_4862825_Confluence_Poster_11415746.png`,
+        eventFlyerFullUrl: `${YC}/upload/yale/2026/e3_image_upload_5174191_PHOTO.jpeg`,
+        eventOriginalFlyerFullUrl: `${YC}/upload/yale/2026/image_upload_5174191_PHOTO.jpeg`,
+      }),
+    ).toBe(`${YC}/upload/yale/2026/image_upload_4862825_Confluence_Poster_11415746.png`);
+  });
+
+  it("uses the original flyer when there is no photo", () => {
+    expect(
+      pickCoverImage({
+        eventFlyerFullUrl: `${YC}/upload/yale/2026/e3_image_upload_1_f.jpg`,
+        eventOriginalFlyerFullUrl: `${YC}/upload/yale/2026/image_upload_1_f.jpg`,
+      }),
+    ).toBe(`${YC}/upload/yale/2026/image_upload_1_f.jpg`);
+  });
+
+  it("falls back to the cropped copy when the original isn't an image", () => {
+    expect(
+      pickCoverImage({
+        eventOriginalPhotoFullUrl: `${YC}/upload/yale/2026/image_upload_2_scan.pdf`,
+        eventPhotoFullUrl: `${YC}/upload/yale/2026/e3_image_upload_2_scan.jpg`,
+      }),
+    ).toBe(`${YC}/upload/yale/2026/e3_image_upload_2_scan.jpg`);
+  });
+
   it("uses the event photo", () => {
     expect(pickCoverImage({ eventPhotoFullUrl: `${YC}/upload/yale/2026/photo.jpg` })).toBe(
       `${YC}/upload/yale/2026/photo.jpg`,
@@ -263,5 +304,22 @@ describe("event cover image", () => {
     const none = mapYaleConnectItem({ ...base, eventFlyerFullUrl: `${YC}/upload/f.pdf` });
     expect(none?.flyer).toBeUndefined();
     expect(none?.imageAlt).toBeUndefined();
+  });
+});
+
+describe("cropped-copy fallback", () => {
+  // Imported from the component file; it only uses plain string logic.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { yaleConnectCroppedCopy } = require("@/components/events/EventCoverImage");
+
+  it("points an original upload at YaleConnect's cropped copy", () => {
+    expect(yaleConnectCroppedCopy("https://yaleconnect.yale.edu/upload/yale/2026/image_upload_1_a.jpeg")).toBe(
+      "https://yaleconnect.yale.edu/upload/yale/2026/e3_image_upload_1_a.jpeg",
+    );
+  });
+
+  it("stops after the cropped copy and ignores other hosts", () => {
+    expect(yaleConnectCroppedCopy("https://yaleconnect.yale.edu/upload/yale/2026/e3_image_upload_1_a.jpeg")).toBeNull();
+    expect(yaleConnectCroppedCopy("https://example.com/upload/image_upload_1.jpg")).toBeNull();
   });
 });
