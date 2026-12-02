@@ -12,14 +12,20 @@ function features(club: ClubFeatures): string[] {
   );
 }
 
-/** Build a sparse user vector from normalized followed-club vectors. */
-export function buildPreferenceScorer(followedClubs: ClubFeatures[]): ((club: ClubFeatures) => number) | null {
+/** Combine normalized club vectors, giving an opened club one quarter the weight of a follow. */
+export function buildPreferenceScorer(
+  followedClubs: ClubFeatures[],
+  openedClubs: ClubFeatures[] = [],
+): ((club: ClubFeatures) => number) | null {
   const preferences = new Map<string, number>();
 
-  for (const club of followedClubs) {
+  for (const { club, signalWeight } of [
+    ...followedClubs.map((club) => ({ club, signalWeight: 1 })),
+    ...openedClubs.map((club) => ({ club, signalWeight: 0.25 })),
+  ]) {
     const clubFeatures = features(club);
     if (clubFeatures.length === 0) continue;
-    const weight = 1 / Math.sqrt(clubFeatures.length);
+    const weight = signalWeight / Math.sqrt(clubFeatures.length);
     for (const feature of clubFeatures) {
       preferences.set(feature, (preferences.get(feature) ?? 0) + weight);
     }

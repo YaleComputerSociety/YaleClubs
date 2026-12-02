@@ -33,6 +33,8 @@ describe("browse filter scroll position", () => {
     render(
       <SearchControl
         clubs={[]}
+        openedClubIds={[]}
+        setIsPersonalized={jest.fn()}
         resultCount={0}
         setCurrentClubs={jest.fn()}
         setIsLoading={jest.fn()}
@@ -81,6 +83,8 @@ describe("browse filter scroll position", () => {
       <>
         <SearchControl
           clubs={[]}
+          openedClubIds={[]}
+          setIsPersonalized={jest.fn()}
           resultCount={0}
           setCurrentClubs={jest.fn()}
           setIsLoading={jest.fn()}

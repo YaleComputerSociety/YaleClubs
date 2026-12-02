@@ -3,9 +3,11 @@ import ClubCard from "./ClubCard";
 import ClubModal from "./ClubModal";
 import { IClub } from "@/lib/models/Club";
 import SkeletonClubCard from "./SkeletonClubCard";
+import { trackRecommendationOpen } from "@/lib/recommendationAnalytics";
 
 interface CatalogProps {
   clubs: IClub[];
+  isPersonalized?: boolean;
   isLoading: boolean;
   followedClubs: string[] | [];
   setFollowedClubs: React.Dispatch<React.SetStateAction<string[] | []>>;
@@ -15,6 +17,7 @@ interface CatalogProps {
 
 const Catalog = ({
   clubs,
+  isPersonalized,
   isLoading,
   followedClubs,
   setFollowedClubs,
@@ -25,7 +28,9 @@ const Catalog = ({
   const firstRef = useRef(true);
   const initialFollowedClubsRef = useRef<string[]>([]);
 
-  const handleCloseModal = () => setSelectedClub(null);
+  const handleCloseModal = () => {
+    setSelectedClub(null);
+  };
 
   useEffect(() => {
     if (followedClubs.length > 0 && firstRef.current) {
@@ -42,7 +47,11 @@ const Catalog = ({
       club={club}
       setFollowedClubs={setFollowedClubs}
       followedClubs={followedClubs}
-      onClick={() => setSelectedClub(club)}
+      onClick={() => {
+        const clubId = club._id.toString();
+        if (isPersonalized) trackRecommendationOpen(clubId);
+        setSelectedClub(club);
+      }}
       initialFollowing={initialFollowedClubs.includes(club._id.toString())}
     />
   );

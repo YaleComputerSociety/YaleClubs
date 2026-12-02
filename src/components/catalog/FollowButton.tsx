@@ -32,14 +32,16 @@ const FollowButton: React.FC<FollowButtonProps> = ({
         : [...followedClubs, clubId];
       setFollowedClubs(updatedClubs);
 
-      await fetch("/api/follow", {
+      const response = await fetch("/api/follow", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ clubId, isFollowing: !isFollowing }),
       });
+      if (!response.ok) throw new Error("Follow request failed");
     } catch (error) {
+      setFollowedClubs(followedClubs);
       console.error("Error toggling follow status:", error);
     }
   };

@@ -13,6 +13,8 @@ interface SearchControlProps {
   children: React.ReactNode;
   resultCount: number;
   clubs: IClub[];
+  openedClubIds: string[];
+  setIsPersonalized: React.Dispatch<React.SetStateAction<boolean>>;
 
   setCurrentClubs: React.Dispatch<React.SetStateAction<IClub[]>>;
 
@@ -25,6 +27,8 @@ const SearchControl = ({
   clubs,
   children,
   resultCount,
+  openedClubIds,
+  setIsPersonalized,
   setCurrentClubs,
   setIsLoading,
   followedClubs,
@@ -140,12 +144,16 @@ const SearchControl = ({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   const preferenceScores = useMemo(() => {
-    if (!isLoggedIn || followedClubs.length === 0) return null;
+    if (!isLoggedIn) return null;
     const followedIds = new Set(followedClubs);
-    const scorer = buildPreferenceScorer(clubs.filter((club) => followedIds.has(club._id.toString())));
+    const openedIds = new Set(openedClubIds);
+    const scorer = buildPreferenceScorer(
+      clubs.filter((club) => followedIds.has(club._id.toString())),
+      clubs.filter((club) => openedIds.has(club._id.toString()) && !followedIds.has(club._id.toString())),
+    );
     if (!scorer) return null;
     return new Map(clubs.map((club) => [club._id.toString(), scorer(club)]));
-  }, [clubs, followedClubs, isLoggedIn]);
+  }, [clubs, followedClubs, openedClubIds, isLoggedIn]);
 
   // Initialize Trie with club names and aliases along with a mapping for lookups.
   useEffect(() => {
@@ -258,10 +266,14 @@ const SearchControl = ({
       return a.name.toLowerCase().localeCompare(b.name.toLowerCase(), undefined, { sensitivity: "base" });
     });
 
+    setIsPersonalized(preferenceScores !== null);
     setCurrentClubs(sortedFilteredClubs);
     setIsLoading(false);
   }, [
     searchQuery,
+    openedClubIds,
+    isLoggedIn,
+    setIsPersonalized,
     selectedCategories,
     selectedSchools,
     selectedAffiliations,

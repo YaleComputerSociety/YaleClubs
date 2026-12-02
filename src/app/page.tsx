@@ -13,6 +13,8 @@ export default function Home() {
   const [clubs, setClubs] = useState<IClub[]>([]);
 
   const [sortAZ, setSortAZ] = useState(false);
+  const [openedClubIds, setOpenedClubIds] = useState<string[]>([]);
+  const [isPersonalized, setIsPersonalized] = useState(false);
   const [currentClubs, setCurrentClubs] = useState<IClub[]>([]);
   const [followedClubs, setFollowedClubs] = useState<string[]>([]);
   const [selectedClub, setSelectedClub] = useState<IClub | null>(null);
@@ -53,12 +55,29 @@ export default function Home() {
     fetchUser();
   }, [netid]);
 
+  useEffect(() => {
+    setOpenedClubIds([]);
+    if (!netid) return;
+    const controller = new AbortController();
+    fetch("/api/analytics/recommendation-opens", { signal: controller.signal })
+      .then((response) =>
+        response.ok ? response.json() : Promise.reject(new Error("Could not load recommendation opens")),
+      )
+      .then((data) => setOpenedClubIds(data.clubIds))
+      .catch((error) => {
+        if (error.name !== "AbortError") console.error(error);
+      });
+    return () => controller.abort();
+  }, [netid]);
+
   return (
     <main className="club-display discover-page flex flex-col min-h-screen">
       <div className="flex-grow">
         <SearchControl
           clubs={clubs}
           resultCount={currentClubs.length}
+          openedClubIds={openedClubIds}
+          setIsPersonalized={setIsPersonalized}
           setCurrentClubs={setCurrentClubs}
           setIsLoading={setIsLoading}
           followedClubs={followedClubs}
@@ -75,6 +94,7 @@ export default function Home() {
             </div>
             <Catalog
               clubs={sortAZ ? [...currentClubs].sort((a, b) => a.name.localeCompare(b.name)) : currentClubs}
+              isPersonalized={isPersonalized && !sortAZ}
               isLoading={isLoading}
               followedClubs={followedClubs}
               setFollowedClubs={setFollowedClubs}
