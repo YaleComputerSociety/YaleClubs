@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
-export const DEFAULT_EVENT_IMAGE = "/assets/default-background.png";
+/** Shown when an event has no usable image: Cross Campus and Sterling Memorial Library. */
+export const DEFAULT_EVENT_IMAGE = "/assets/default-event.webp";
 
 /**
  * Image shapes we know about (width / height):

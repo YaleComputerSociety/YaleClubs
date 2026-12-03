@@ -3,6 +3,7 @@ import Event, { EventSource } from "@/lib/models/Event";
 import Club from "@/lib/models/Club";
 import {
   fetchYaleConnectRss,
+  findSharedImages,
   isPublicEvent,
   mapYaleConnectItem,
   mergeSignedInLocations,
@@ -20,6 +21,8 @@ export interface YaleConnectSyncResult {
   /** Feed items left out because they have already ended. */
   skippedEnded: number;
   matchedToClub: number;
+  /** Images shared across several groups (YaleConnect stand-ins); those events use our default. */
+  sharedImages: string[];
   inserted: number;
   /** Existing events re-written by this run (every run refreshes lastSyncedAt). */
   refreshed: number;
@@ -77,6 +80,7 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
   >();
   const clubNameByYaleConnectId = new Map(clubs.map((c) => [c.yaleConnectId, c.name]));
 
+  const sharedImages = findSharedImages(publicItems);
   let skippedInvalid = 0;
   let skippedEnded = 0;
   let matchedToClub = 0;
@@ -84,7 +88,7 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
   const operations = [];
 
   for (const item of publicItems) {
-    const mapped = mapYaleConnectItem(item, clubNameByYaleConnectId);
+    const mapped = mapYaleConnectItem(item, clubNameByYaleConnectId, sharedImages);
     if (!mapped) {
       skippedInvalid++;
       continue;
@@ -141,6 +145,7 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
     skippedInvalid,
     skippedEnded,
     matchedToClub,
+    sharedImages: Array.from(sharedImages),
     inserted: writeResult.upsertedCount ?? 0,
     refreshed: writeResult.matchedCount ?? 0,
     removed: deletedCount ?? 0,

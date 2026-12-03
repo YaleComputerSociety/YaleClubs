@@ -309,6 +309,28 @@ function hostClubs(item: YaleConnectRssItem, clubNameByYaleConnectId: Map<number
   return Array.from(new Set(clubs));
 }
 
+/** An image shared by events from at least this many different groups is treated as a stand-in. */
+export const SHARED_IMAGE_MIN_GROUPS = 3;
+
+/**
+ * Finds stand-in images: YaleConnect gives events without their own picture a generic
+ * campus banner, and the URL doesn't say it's a placeholder. A real cover belongs to one
+ * group, so an image used by events from several different groups is treated as a stand-in
+ * (a group reusing its own banner for many events is fine). Returns the shared URLs.
+ */
+export function findSharedImages(items: YaleConnectRssItem[], minGroups = SHARED_IMAGE_MIN_GROUPS): Set<string> {
+  const groupsByImage = new Map<string, Set<string>>();
+  for (const item of items) {
+    const cover = pickCoverImage(item);
+    const group = item.groupId?.trim();
+    if (!cover || !group) continue;
+    const groups = groupsByImage.get(cover) ?? new Set<string>();
+    groups.add(group);
+    groupsByImage.set(cover, groups);
+  }
+  return new Set([...groupsByImage].filter(([, groups]) => groups.size >= minGroups).map(([url]) => url));
+}
+
 /**
  * Maps a raw feed item to our event shape.
  * `clubNameByYaleConnectId` maps a YaleConnect groupId to the name of the matching
@@ -318,6 +340,8 @@ function hostClubs(item: YaleConnectRssItem, clubNameByYaleConnectId: Map<number
 export function mapYaleConnectItem(
   item: YaleConnectRssItem,
   clubNameByYaleConnectId: Map<number, string> = new Map(),
+  /** Stand-in images (see findSharedImages); events using one get our default image. */
+  sharedImages: Set<string> = new Set(),
 ): MappedYaleConnectEvent | null {
   const externalId = item.eventId?.trim();
   const name = item.title ? decodeEntities(item.title).trim() : "";
@@ -332,7 +356,8 @@ export function mapYaleConnectItem(
   const description = htmlToPlainText(item.fullDescription || item.description || "");
   const externalLink = normalizeUrl(item.eventLink);
   const locationHidden = isHiddenLocation(item.eventLocation);
-  const cover = pickCoverImage(item);
+  const picked = pickCoverImage(item);
+  const cover = picked && !sharedImages.has(picked) ? picked : undefined;
 
   return {
     externalId,

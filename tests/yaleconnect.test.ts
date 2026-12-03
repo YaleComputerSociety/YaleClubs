@@ -11,6 +11,8 @@ import {
   mapYaleConnectItem,
   mergeSignedInLocations,
   pickCoverImage,
+  findSharedImages,
+  type YaleConnectRssItem,
   isUsableImageUrl,
   parseYaleConnectRss,
 } from "@/lib/yaleconnect";
@@ -321,5 +323,46 @@ describe("cropped-copy fallback", () => {
   it("stops after the cropped copy and ignores other hosts", () => {
     expect(yaleConnectCroppedCopy("https://yaleconnect.yale.edu/upload/yale/2026/e3_image_upload_1_a.jpeg")).toBeNull();
     expect(yaleConnectCroppedCopy("https://example.com/upload/image_upload_1.jpg")).toBeNull();
+  });
+});
+
+describe("stand-in images shared across groups", () => {
+  const YC = "https://yaleconnect.yale.edu/upload/yale/2026";
+  const STAND_IN = `${YC}/image_upload_campus_banner.jpg`;
+  const ev = (eventId: string, groupId: string, photo?: string): YaleConnectRssItem => ({
+    eventId,
+    groupId,
+    title: `Event ${eventId}`,
+    eventStartDateTime: "2026-12-01T18:00:00-05:00",
+    ...(photo ? { eventOriginalPhotoFullUrl: photo } : {}),
+  });
+
+  const items = [
+    ev("1", "eli-whitney", STAND_IN),
+    ev("2", "yris", STAND_IN),
+    ev("3", "ypu", STAND_IN),
+    ev("4", "forest-school", `${YC}/image_upload_yse_banner.jpg`),
+    ev("5", "forest-school", `${YC}/image_upload_yse_banner.jpg`),
+    ev("6", "forest-school", `${YC}/image_upload_yse_banner.jpg`),
+    ev("7", "zotero", `${YC}/image_upload_zotero.jpg`),
+    ev("8", "no-photo"),
+  ];
+
+  it("flags an image used by events from three or more groups", () => {
+    expect(findSharedImages(items)).toEqual(new Set([STAND_IN]));
+  });
+
+  it("keeps a banner one group reuses for many of its own events", () => {
+    expect(findSharedImages(items).has(`${YC}/image_upload_yse_banner.jpg`)).toBe(false);
+  });
+
+  it("doesn't flag an image shared by only two groups", () => {
+    expect(findSharedImages(items.slice(0, 2)).size).toBe(0);
+  });
+
+  it("gives events using a stand-in no cover, so the page shows our default", () => {
+    const shared = findSharedImages(items);
+    expect(mapYaleConnectItem(items[0]!, new Map(), shared)?.flyer).toBeUndefined();
+    expect(mapYaleConnectItem(items[6]!, new Map(), shared)?.flyer).toBe(`${YC}/image_upload_zotero.jpg`);
   });
 });

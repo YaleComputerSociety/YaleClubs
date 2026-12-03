@@ -12,7 +12,7 @@ import { IClub } from "@/lib/models/Club";
 import { useAuth } from "@/contexts/AuthContext";
 import { FaTrash } from "react-icons/fa";
 import axios from "axios";
-import EventCoverImage from "@/components/events/EventCoverImage";
+import EventCoverImage, { DEFAULT_EVENT_IMAGE } from "@/components/events/EventCoverImage";
 type EventModalProps = {
   event: IEvent;
   associatedClubLeaders: ClubLeader[];
@@ -181,12 +181,12 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
 
                     // Try Web Share API with image file support (use flyer directly to avoid OG fetch)
                     try {
-                      const imgUrl =
-                        event.flyer && event.flyer.trim() !== "" ? event.flyer : "/assets/default-background.png";
+                      const imgUrl = event.flyer && event.flyer.trim() !== "" ? event.flyer : DEFAULT_EVENT_IMAGE;
                       const res = await fetch(imgUrl, { cache: "no-store" });
                       if (res.ok) {
                         const blob = await res.blob();
-                        const fileName = `event-${event._id.toString()}${blob.type === "image/jpeg" ? ".jpg" : ".png"}`;
+                        const ext = blob.type === "image/jpeg" ? ".jpg" : blob.type === "image/webp" ? ".webp" : ".png";
+                        const fileName = `event-${event._id.toString()}${ext}`;
                         // Some browsers require a concrete content-type
                         const file = new File([blob], fileName, { type: blob.type || "image/png" });
 
