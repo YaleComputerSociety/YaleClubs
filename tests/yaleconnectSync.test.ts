@@ -37,7 +37,9 @@ function mockFeed(xml: string) {
 }
 
 const writtenIds = () =>
-  bulkWrite.mock.calls[0][0].map((op: { updateOne: { filter: { externalId: string } } }) => op.updateOne.filter.externalId);
+  bulkWrite.mock.calls[0][0].map(
+    (op: { updateOne: { filter: { externalId: string } } }) => op.updateOne.filter.externalId,
+  );
 
 describe("syncYaleConnectEvents", () => {
   beforeEach(() => {
@@ -87,5 +89,55 @@ describe("syncYaleConnectEvents", () => {
 
     await expect(syncYaleConnectEvents()).rejects.toThrow(/no public events/);
     expect(deleteMany).not.toHaveBeenCalled();
+  });
+
+  describe("full vs title-only checks", () => {
+    const opFor = (id: string) =>
+      bulkWrite.mock.calls[0][0].find(
+        (op: { updateOne: { filter: { externalId: string } } }) => op.updateOne.filter.externalId === id,
+      ).updateOne.update;
+
+    beforeEach(() => {
+      mockFeed(
+        feed(
+          item("soon", hoursFromNow(24 * 10), hoursFromNow(24 * 10 + 2)), // 10 days out
+          item("ongoing", hoursFromNow(-24 * 60), hoursFromNow(24 * 60)), // started 2 months ago
+          item("far", hoursFromNow(24 * 45), hoursFromNow(24 * 45 + 2)), // 45 days out
+        ),
+      );
+    });
+
+    it("updates every field of events within 30 days and of ongoing events", async () => {
+      const result = await syncYaleConnectEvents();
+      for (const id of ["soon", "ongoing"]) {
+        const update = opFor(id);
+        expect(update.$set).toMatchObject({ name: `Event ${id}`, location: "Somewhere" });
+        expect(update.$set.start).toBeInstanceOf(Date);
+      }
+      expect(result.fullyChecked).toBe(2);
+    });
+
+    it("only updates the title of events more than 30 days out", async () => {
+      const result = await syncYaleConnectEvents();
+      const update = opFor("far");
+      expect(Object.keys(update.$set).sort()).toEqual(["lastSyncedAt", "name"]);
+      expect(update.$set.name).toBe("Event far");
+      expect(update.$unset).toBeUndefined();
+      expect(result.titleOnlyChecked).toBe(1);
+    });
+
+    it("still adds a new far-off event with all its fields", async () => {
+      await syncYaleConnectEvents();
+      const update = opFor("far");
+      expect(update.$setOnInsert).toMatchObject({ location: "Somewhere", createdBy: "yaleconnect-sync" });
+      expect(update.$setOnInsert.start).toBeInstanceOf(Date);
+      // Mongo rejects an update that names a field in both $set and $setOnInsert.
+      expect(Object.keys(update.$setOnInsert).filter((k) => k in update.$set)).toEqual([]);
+    });
+
+    it("keeps far-off events on the page (they are not deleted)", async () => {
+      await syncYaleConnectEvents();
+      expect(deleteMany.mock.calls[0][0].externalId.$nin).toEqual(["soon", "ongoing", "far"]);
+    });
   });
 });

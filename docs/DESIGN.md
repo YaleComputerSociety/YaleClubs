@@ -12,7 +12,7 @@ Non-goals: members-only YaleConnect events, registration-only locations, RSVP co
 ## Architecture
 
 ```
-YaleConnect RSS feed ──(hourly)──> POST /api/events/sync ──> MongoDB Event collection ──> /api/events ──> Events page
+YaleConnect RSS feed ──(daily)───> POST /api/events/sync ──> MongoDB Event collection ──> /api/events ──> Events page
   rss_events (public)    cron job, Bearer SYNC_SECRET         upsert by (source, externalId)                 cards, popup, filters
 ```
 
@@ -86,8 +86,14 @@ Mapping decisions:
 3. If configured, fetch the feed with a server-side session cookie and merge only eligible
    sign-in-only locations by event ID; fall back to anonymous values on failure.
 4. Load clubs whose `yaleConnectId` appears in the feed; map group ID -> club name.
-5. Skip items that have already ended. One unordered `bulkWrite` of `updateOne` upserts keyed on `(source, externalId)`. Fields are
-   `$set` (or `$unset` when now missing); `createdBy` is `$setOnInsert`.
+5. Skip items that have already ended. One unordered `bulkWrite` of `updateOne` upserts keyed
+   on `(source, externalId)`, split by how soon the event starts:
+   - Starts within `FULL_REFRESH_DAYS` (30) of now, or already ongoing: every field is `$set`
+     (or `$unset` when now missing).
+   - Starts later: only `FAR_EVENT_FIELDS` (currently just `name`) is `$set`; every other field
+     is `$setOnInsert`, so a new event is still added in full but an existing one keeps its
+     other fields until it comes within 30 days, when it gets a full refresh.
+   `createdBy` is always `$setOnInsert`. The result reports `fullyChecked` and `titleOnlyChecked`.
 6. Delete every `source: yaleconnect` event whose `externalId` was not just written. Only
    ongoing and upcoming events are kept: anything that has ended (its `end`, or `start` when
    there is no valid end, is before now) is skipped in step 5 and removed here, along with events
@@ -102,13 +108,13 @@ The sync is idempotent; running it twice in a row inserts and deletes nothing.
   values and uses `timingSafeEqual`. Missing secret on the server = 500, never open.
 - `src/proxy.ts` exempts exactly this path from cookie auth; the route does its own check.
 - Concurrency: an in-process flag returns 409 while a sync runs. With several app processes or
-  pods, the schedule itself must not overlap runs (k8s `concurrencyPolicy: Forbid`; hourly cron
+  pods, the schedule itself must not overlap runs (k8s `concurrencyPolicy: Forbid`; daily
   runs finish in about 20 s).
 - Production (DigitalOcean server, deployed by `.github/workflows/main.yml` with pm2): schedule it
   with a crontab entry on that server, for example
-  `17 * * * * curl -fsS -X POST -H "Authorization: Bearer $SYNC_SECRET" https://yaleclubs.io/api/events/sync`,
-  and add `SYNC_SECRET` to `.env.prod` there.
-- Kubernetes setup (`k8s/`): `k8s/yaleconnect-sync-cron.yaml`, `17 * * * *` America/New_York,
+  `17 10 * * * curl -fsS -X POST -H "Authorization: Bearer $SYNC_SECRET" https://yaleclubs.io/api/events/sync`,
+  (10:17 UTC = 5:17 AM New York time), and add `SYNC_SECRET` to `.env.prod` there.
+- Kubernetes setup (`k8s/`): `k8s/yaleconnect-sync-cron.yaml`, `17 5 * * *` (daily, 5:17 AM) America/New_York,
   `backoffLimit: 2`, `activeDeadlineSeconds: 600`, calls `http://main-app/api/events/sync` with
   `curl --fail-with-body`.
 

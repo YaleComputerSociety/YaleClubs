@@ -13,6 +13,16 @@ import {
 } from "@/lib/yaleconnect";
 import { hasEnded } from "@/lib/eventFilters";
 
+/** Events starting within this many days (and ongoing ones) get every field refreshed. */
+export const FULL_REFRESH_DAYS = 30;
+
+/**
+ * Fields re-checked on existing events that start further out than FULL_REFRESH_DAYS.
+ * Their other fields are left as they are until the event comes within the window.
+ * Add a field here (e.g. "start") to keep it up to date for far-off events too.
+ */
+export const FAR_EVENT_FIELDS = ["name"] as const;
+
 export interface YaleConnectSyncResult {
   feedItems: number;
   publicItems: number;
@@ -26,6 +36,10 @@ export interface YaleConnectSyncResult {
   inserted: number;
   /** Existing events re-written by this run (every run refreshes lastSyncedAt). */
   refreshed: number;
+  /** Events within FULL_REFRESH_DAYS (or ongoing): every field updated. */
+  fullyChecked: number;
+  /** Events further out: only FAR_EVENT_FIELDS updated (new ones are still added in full). */
+  titleOnlyChecked: number;
   removed: number;
   durationMs: number;
 }
@@ -35,6 +49,9 @@ export interface YaleConnectSyncResult {
  *
  * - Events are keyed on (source = "yaleconnect", externalId = YaleConnect eventId),
  *   so running the sync repeatedly is safe.
+ * - Events starting within FULL_REFRESH_DAYS (and ongoing ones) get every field refreshed.
+ *   Existing events further out only have FAR_EVENT_FIELDS (the title) refreshed; new ones
+ *   are added with all their fields, so every listed event appears on the page.
  * - Only events that are ongoing or upcoming are kept. Every run removes YaleConnect
  *   events that have ended, and any that disappeared from the feed (cancelled,
  *   deleted or made private).
@@ -81,6 +98,9 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
   const clubNameByYaleConnectId = new Map(clubs.map((c) => [c.yaleConnectId, c.name]));
 
   const sharedImages = findSharedImages(publicItems);
+  const fullRefreshUntil = new Date(now.getTime() + FULL_REFRESH_DAYS * 24 * 60 * 60 * 1000);
+  let fullyChecked = 0;
+  let titleOnlyChecked = 0;
   let skippedInvalid = 0;
   let skippedEnded = 0;
   let matchedToClub = 0;
@@ -101,24 +121,41 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
     seenIds.push(mapped.externalId);
 
     const { externalId, ...fields } = mapped;
-    const $set: Record<string, unknown> = { lastSyncedAt: now };
-    const $unset: Record<string, ""> = {};
-    for (const [key, value] of Object.entries(fields)) {
-      if (value === undefined) $unset[key] = "";
-      else $set[key] = value;
-    }
+    const filter = { source: EventSource.YaleConnect, externalId };
 
-    operations.push({
-      updateOne: {
-        filter: { source: EventSource.YaleConnect, externalId },
-        update: {
-          $set,
-          ...(Object.keys($unset).length ? { $unset } : {}),
-          $setOnInsert: { createdBy: YALECONNECT_SYNC_USER },
+    if (mapped.start <= fullRefreshUntil) {
+      // Within the window (or already ongoing): update every field.
+      fullyChecked++;
+      const $set: Record<string, unknown> = { lastSyncedAt: now };
+      const $unset: Record<string, ""> = {};
+      for (const [key, value] of Object.entries(fields)) {
+        if (value === undefined) $unset[key] = "";
+        else $set[key] = value;
+      }
+      operations.push({
+        updateOne: {
+          filter,
+          update: {
+            $set,
+            ...(Object.keys($unset).length ? { $unset } : {}),
+            $setOnInsert: { createdBy: YALECONNECT_SYNC_USER },
+          },
+          upsert: true,
         },
-        upsert: true,
-      },
-    });
+      });
+    } else {
+      // Further out: refresh only the main fields on existing events. A new event is
+      // inserted with all its fields ($setOnInsert only applies when the event is created).
+      titleOnlyChecked++;
+      const $set: Record<string, unknown> = { lastSyncedAt: now };
+      const $setOnInsert: Record<string, unknown> = { createdBy: YALECONNECT_SYNC_USER };
+      for (const [key, value] of Object.entries(fields)) {
+        if (value === undefined) continue;
+        if ((FAR_EVENT_FIELDS as readonly string[]).includes(key)) $set[key] = value;
+        else $setOnInsert[key] = value;
+      }
+      operations.push({ updateOne: { filter, update: { $set, $setOnInsert }, upsert: true } });
+    }
   }
 
   // The delete below removes everything not in seenIds, so never run it on an empty list.
@@ -148,6 +185,8 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
     sharedImages: Array.from(sharedImages),
     inserted: writeResult.upsertedCount ?? 0,
     refreshed: writeResult.matchedCount ?? 0,
+    fullyChecked,
+    titleOnlyChecked,
     removed: deletedCount ?? 0,
     durationMs: Date.now() - startedAt,
   };

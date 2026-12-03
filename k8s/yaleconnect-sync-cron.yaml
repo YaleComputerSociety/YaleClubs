@@ -1,4 +1,4 @@
-# Periodically imports events from YaleConnect's public RSS feed by calling
+# Imports events once a day from YaleConnect's public RSS feed by calling
 # POST /api/events/sync on the main app (see src/app/api/events/sync/route.ts).
 #
 # Requires SYNC_SECRET in the app-secrets Secret (see k8s/secrets.yaml).
@@ -13,7 +13,7 @@ metadata:
   labels:
     app: yaleconnect-sync
 spec:
-  schedule: "17 * * * *" # every hour at :17 (the feed itself refreshes hourly)
+  schedule: "17 5 * * *" # every day at 5:17 AM New York time
   timeZone: "America/New_York"
   concurrencyPolicy: Forbid # never run two syncs at once
   startingDeadlineSeconds: 600
