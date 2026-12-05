@@ -117,11 +117,12 @@ describe("syncYaleConnectEvents", () => {
       expect(result.fullyChecked).toBe(2);
     });
 
-    it("only updates the title of events more than 30 days out", async () => {
+    it("only updates the title and start of events more than 30 days out", async () => {
       const result = await syncYaleConnectEvents();
       const update = opFor("far");
-      expect(Object.keys(update.$set).sort()).toEqual(["lastSyncedAt", "name"]);
+      expect(Object.keys(update.$set).sort()).toEqual(["lastSyncedAt", "name", "start"]);
       expect(update.$set.name).toBe("Event far");
+      expect(update.$set.start).toEqual(hoursFromNow(24 * 45));
       expect(update.$unset).toBeUndefined();
       expect(result.titleOnlyChecked).toBe(1);
     });
@@ -130,7 +131,7 @@ describe("syncYaleConnectEvents", () => {
       await syncYaleConnectEvents();
       const update = opFor("far");
       expect(update.$setOnInsert).toMatchObject({ location: "Somewhere", createdBy: "yaleconnect-sync" });
-      expect(update.$setOnInsert.start).toBeInstanceOf(Date);
+      expect(update.$setOnInsert.end).toBeInstanceOf(Date);
       // Mongo rejects an update that names a field in both $set and $setOnInsert.
       expect(Object.keys(update.$setOnInsert).filter((k) => k in update.$set)).toEqual([]);
     });

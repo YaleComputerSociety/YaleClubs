@@ -90,7 +90,7 @@ Mapping decisions:
    on `(source, externalId)`, split by how soon the event starts:
    - Starts within `FULL_REFRESH_DAYS` (30) of now, or already ongoing: every field is `$set`
      (or `$unset` when now missing).
-   - Starts later: only `FAR_EVENT_FIELDS` (currently just `name`) is `$set`; every other field
+   - Starts later: only `FAR_EVENT_FIELDS` (`name` and `start`) is `$set`; every other field
      is `$setOnInsert`, so a new event is still added in full but an existing one keeps its
      other fields until it comes within 30 days, when it gets a full refresh.
    `createdBy` is always `$setOnInsert`. The result reports `fullyChecked` and `titleOnlyChecked`.

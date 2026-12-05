@@ -17,11 +17,12 @@ import { hasEnded } from "@/lib/eventFilters";
 export const FULL_REFRESH_DAYS = 30;
 
 /**
- * Fields re-checked on existing events that start further out than FULL_REFRESH_DAYS.
- * Their other fields are left as they are until the event comes within the window.
- * Add a field here (e.g. "start") to keep it up to date for far-off events too.
+ * Fields re-checked on existing events that start further out than FULL_REFRESH_DAYS: the
+ * title, and the start date so a moved event is listed on the right day. Their other fields
+ * are left as they are until the event comes within the window. Add a field here to keep it
+ * up to date for far-off events too.
  */
-export const FAR_EVENT_FIELDS = ["name"] as const;
+export const FAR_EVENT_FIELDS = ["name", "start"] as const;
 
 export interface YaleConnectSyncResult {
   feedItems: number;
@@ -38,7 +39,7 @@ export interface YaleConnectSyncResult {
   refreshed: number;
   /** Events within FULL_REFRESH_DAYS (or ongoing): every field updated. */
   fullyChecked: number;
-  /** Events further out: only FAR_EVENT_FIELDS updated (new ones are still added in full). */
+  /** Events further out: only FAR_EVENT_FIELDS (title, start) updated; new ones are added in full. */
   titleOnlyChecked: number;
   removed: number;
   durationMs: number;
