@@ -112,9 +112,11 @@ The sync is idempotent; running it twice in a row inserts and deletes nothing.
   runs finish in about 20 s).
 - Production (DigitalOcean server, deployed by `.github/workflows/main.yml` with pm2): schedule it
   with a crontab entry on that server, for example
-  `17 10 * * * curl -fsS -X POST -H "Authorization: Bearer $SYNC_SECRET" https://yaleclubs.io/api/events/sync`,
-  (10:17 UTC = 5:17 AM New York time), and add `SYNC_SECRET` to `.env.prod` there.
-- Kubernetes setup (`k8s/`): `k8s/yaleconnect-sync-cron.yaml`, `17 5 * * *` (daily, 5:17 AM) America/New_York,
+  `0 8 * * * curl -fsS -X POST -H "Authorization: Bearer $SYNC_SECRET" https://yaleclubs.io/api/events/sync`
+  for 8:00 AM daily if the server's clock is on New York time. If it runs on UTC (check with
+  `timedatectl`), use `0 13 * * *` instead: 8 AM in winter, 9 AM during daylight saving.
+  Add `SYNC_SECRET` to `.env.prod` there.
+- Kubernetes setup (`k8s/`): `k8s/yaleconnect-sync-cron.yaml`, `0 8 * * *` (daily, 8:00 AM) America/New_York,
   `backoffLimit: 2`, `activeDeadlineSeconds: 600`, calls `http://main-app/api/events/sync` with
   `curl --fail-with-body`.
 

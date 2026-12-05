@@ -13,7 +13,7 @@ metadata:
   labels:
     app: yaleconnect-sync
 spec:
-  schedule: "17 5 * * *" # every day at 5:17 AM New York time
+  schedule: "0 8 * * *" # every day at 8:00 AM New York time (timeZone below handles daylight saving)
   timeZone: "America/New_York"
   concurrencyPolicy: Forbid # never run two syncs at once
   startingDeadlineSeconds: 600
