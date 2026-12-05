@@ -224,3 +224,38 @@ export function queryToPageState(query: string): EventPageState {
     tags: unique(params.getAll("tag")),
   };
 }
+
+/** The featured carousel picks from events taking place within this many days. */
+export const FEATURED_WINDOW_DAYS = 30;
+
+/**
+ * Picks `count` events at random for the featured carousel, from events that haven't ended and
+ * start within the next FEATURED_WINDOW_DAYS (so series already running count too). If fewer
+ * than `count` qualify, the soonest later events fill the remaining spots.
+ */
+export function pickFeaturedEvents<T extends TimedEvent>(
+  events: T[],
+  now: Date = new Date(),
+  count = 3,
+  random: () => number = Math.random,
+): T[] {
+  const windowEnd = now.getTime() + FEATURED_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const current = events.filter((event) => !hasEnded(event, now));
+  const pool = current.filter((event) => new Date(event.start).getTime() <= windowEnd);
+
+  // Fisher-Yates shuffle, then take the first `count`.
+  const shuffled = [...pool];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+  }
+  const picked = shuffled.slice(0, count);
+
+  if (picked.length < count) {
+    const later = current
+      .filter((event) => !pool.includes(event))
+      .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+    picked.push(...later.slice(0, count - picked.length));
+  }
+  return picked;
+}

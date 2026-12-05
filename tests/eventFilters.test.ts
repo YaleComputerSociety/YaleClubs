@@ -9,6 +9,7 @@ import {
   filterEvents,
   sortEvents,
   hasEnded,
+  pickFeaturedEvents,
   eventEndTime,
 } from "@/lib/eventFilters";
 
@@ -162,5 +163,48 @@ describe("ongoing and ended events", () => {
     expect(f("today")).toEqual(["Sep-Dec series"]);
     expect(f("week")).toEqual(["Sep-Dec series"]);
     expect(f("month")).toEqual(["Sep-Dec series", "Starts next month"]);
+  });
+});
+
+describe("featured carousel picks", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const inDays = (d: number) => new Date(now.getTime() + d * day);
+  const e = (name: string, startDays: number, endDays?: number) => ({
+    name,
+    start: inDays(startDays),
+    ...(endDays !== undefined ? { end: inDays(endDays) } : {}),
+  });
+
+  it("only picks events in the next 30 days, including series already running", () => {
+    const list = [
+      e("tomorrow", 1),
+      e("in 3 weeks", 21),
+      e("running series", -60, 20),
+      e("in 29 days", 29),
+      e("in 45 days", 45),
+      e("in 90 days", 90),
+      e("ended", -3, -2),
+    ];
+    for (let run = 0; run < 20; run++) {
+      const picked = pickFeaturedEvents(list, now).map((x) => x.name);
+      expect(picked).toHaveLength(3);
+      for (const name of picked) expect(["tomorrow", "in 3 weeks", "running series", "in 29 days"]).toContain(name);
+    }
+  });
+
+  it("picks at random from that window", () => {
+    const list = [e("a", 1), e("b", 2), e("c", 3), e("d", 4), e("e", 5)];
+    const first = pickFeaturedEvents(list, now, 3, () => 0).map((x) => x.name);
+    const last = pickFeaturedEvents(list, now, 3, () => 0.999).map((x) => x.name);
+    expect(first).not.toEqual(last);
+  });
+
+  it("fills empty spots with the soonest later events when the window is short", () => {
+    const list = [e("in 2 days", 2), e("in 90 days", 90), e("in 40 days", 40), e("in 60 days", 60)];
+    expect(pickFeaturedEvents(list, now).map((x) => x.name)).toEqual(["in 2 days", "in 40 days", "in 60 days"]);
+  });
+
+  it("returns nothing when there are no current events", () => {
+    expect(pickFeaturedEvents([e("ended", -3, -2)], now)).toEqual([]);
   });
 });

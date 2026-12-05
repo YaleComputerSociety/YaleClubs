@@ -14,7 +14,7 @@ import Catalog from "@/components/events/catalog/Catalog";
 import { MdLockOutline } from "react-icons/md";
 
 import { IEvent } from "@/lib/models/Event";
-import { hasEnded } from "@/lib/eventFilters";
+import { hasEnded, pickFeaturedEvents } from "@/lib/eventFilters";
 import { IClub } from "@/lib/models/Club";
 import CreateEventButton from "@/components/events/update/CreateEventButton";
 
@@ -45,15 +45,6 @@ const useSkeletonCount = () => {
 
   return skeletonCount;
 };
-
-function getRandomThree(array: IEvent[]) {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled.slice(0, 3);
-}
 
 export default function EventsPage() {
   const [events, setEvents] = useState<IEvent[]>([]);
@@ -110,7 +101,8 @@ export default function EventsPage() {
         setEvents(upcoming);
         setClubs(yaleCollegeClubs);
         setCurrentUpcomingEvents(upcoming);
-        setFeaturedEvents(getRandomThree(upcoming));
+        // Three at random from events in the next 30 days.
+        setFeaturedEvents(pickFeaturedEvents(upcoming, now));
       } catch (error) {
         console.error("Error fetching data:", error);
         setError("Failed to load events. Please try reloading the page.");
