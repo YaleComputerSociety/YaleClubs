@@ -99,6 +99,19 @@ const teamMembers = [
     headshot: "/assets/people/enisse.jpg",
   },
   {
+    name: "Sophia Chen",
+    role: "Developer",
+    headshot: "/assets/people/sophia.png",
+    linkedin: "https://www.linkedin.com/in/sophiachen3666/",
+  },
+  {
+    name: "Steven Breger",
+    role: "Developer",
+    headshot: "/assets/people/steven.png",
+    linkedin: "https://www.linkedin.com/in/steven-breger/",
+    github: "https://github.com/sbreger11",
+  },
+  {
     name: "Helen Huang",
     role: "Product Designer",
     headshot: "/assets/people/helen.jpg",
