@@ -1,29 +1,14 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import jwt from "jsonwebtoken";
 import connectToDatabase from "@/lib/mongodb";
 import Club, { ClubLeader } from "@/lib/models/Club";
 import ApplicationForm from "@/lib/models/ApplicationForm";
+import ApplicationSubmission from "@/lib/models/ApplicationSubmission";
 import { parseApplicationForm } from "@/lib/applicationForms";
-
-async function getFormUser() {
-  const token = (await cookies()).get("token")?.value;
-  if (!token) return { error: "Sign in to manage application forms.", status: 401 } as const;
-  if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is not configured");
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    if (typeof decoded === "string" || typeof decoded.netid !== "string" || typeof decoded.email !== "string") {
-      return { error: "Invalid session.", status: 401 } as const;
-    }
-    return { user: { netid: decoded.netid, email: decoded.email, role: decoded.role } };
-  } catch {
-    return { error: "Your session has expired. Sign in again.", status: 401 } as const;
-  }
-}
+import { getApplicationUser } from "@/lib/applicationAuth";
 
 export async function GET(request: Request) {
   try {
-    const session = await getFormUser();
+    const session = await getApplicationUser();
     if (!session.user) return NextResponse.json({ error: session.error }, { status: session.status });
     const { searchParams } = new URL(request.url);
     const clubId = searchParams.get("clubId");
@@ -45,13 +30,25 @@ export async function GET(request: Request) {
       schemaVersion: 1,
       ...(before ? { _id: { $lt: before } } : {}),
     })
-      .select("_id title opensAt closesAt questions createdAt")
+      .select("_id title opensAt closesAt questions createdAt submissionCount")
       .sort({ _id: -1 })
       .limit(21)
       .lean();
     const page = forms.slice(0, 20);
+    // Counts shown to leaders come from the responses themselves, not a cached
+    // counter that may be missing on forms created before submissions existed.
+    const counts = page.length
+      ? await ApplicationSubmission.aggregate([
+          { $match: { formId: { $in: page.map((form) => form._id) } } },
+          { $group: { _id: "$formId", count: { $sum: 1 } } },
+        ])
+      : [];
+    const byForm = new Map(counts.map((row) => [String(row._id), Number(row.count)]));
     return NextResponse.json(
-      { forms: page, nextCursor: forms.length > 20 ? String(page[page.length - 1]._id) : null },
+      {
+        forms: page.map((form) => ({ ...form, submissionCount: byForm.get(String(form._id)) ?? 0 })),
+        nextCursor: forms.length > 20 ? String(page[page.length - 1]._id) : null,
+      },
       { status: 200, headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
@@ -62,7 +59,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const session = await getFormUser();
+    const session = await getApplicationUser();
     if (!session.user) return NextResponse.json({ error: session.error }, { status: session.status });
     const user = session.user;
     let body: unknown;
@@ -90,7 +87,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const session = await getFormUser();
+    const session = await getApplicationUser();
     if (!session.user) return NextResponse.json({ error: session.error }, { status: session.status });
     const params = new URL(request.url).searchParams;
     const clubId = params.get("clubId");
@@ -107,8 +104,17 @@ export async function DELETE(request: Request) {
     ) {
       return NextResponse.json({ error: "Only this club's leaders can delete its forms." }, { status: 403 });
     }
-    const result = await ApplicationForm.deleteOne({ _id: formId, clubId, schemaVersion: 1 });
+    // A concurrent submission updates this same document inside its transaction.
+    // Delete only forms without responses so submitted answers remain reviewable.
+    const filter = { _id: formId, clubId, schemaVersion: 1 };
+    if (await ApplicationSubmission.exists({ formId })) {
+      return NextResponse.json({ error: "This application has submissions and cannot be deleted." }, { status: 409 });
+    }
+    const result = await ApplicationForm.deleteOne({ ...filter, submissionCount: { $not: { $gt: 0 } } });
     if (!result.deletedCount) {
+      if (await ApplicationForm.exists(filter)) {
+        return NextResponse.json({ error: "This application has submissions and cannot be deleted." }, { status: 409 });
+      }
       return NextResponse.json({ error: "Application form not found for this club." }, { status: 404 });
     }
     return NextResponse.json({ deletedId: formId }, { status: 200 });

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronDown, FileText, LoaderCircle, Plus, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CalendarDays, ChevronDown, FileText, LoaderCircle, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import type { FormQuestion } from "@/lib/applicationForms";
+import { ApplicationResponseSection } from "./ApplicationResponses";
 
 type SavedApplicationForm = {
   _id: string;
@@ -10,6 +11,7 @@ type SavedApplicationForm = {
   opensAt: string;
   closesAt: string;
   questions: FormQuestion[];
+  submissionCount?: number;
 };
 
 type FormsPage = { forms: SavedApplicationForm[]; nextCursor: string | null };
@@ -58,6 +60,9 @@ export default function ViewApplicationsModal({
   const [deleteMessage, setDeleteMessage] = useState("");
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
   const createButtonRef = useRef<HTMLButtonElement>(null);
+  const updateSubmissionCount = useCallback((formId: string, total: number) => {
+    setForms((current) => current.map((form) => (form._id === formId ? { ...form, submissionCount: total } : form)));
+  }, []);
 
   useEffect(() => {
     if (confirmDeleteId) cancelDeleteRef.current?.focus();
@@ -174,6 +179,15 @@ export default function ViewApplicationsModal({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            aria-label="Refresh applications"
+            disabled={isLoading || isDeleting || isLoadingMore}
+            onClick={() => setReload((current) => current + 1)}
+            className="rounded-lg p-2 text-clubPurple hover:bg-purple-50 disabled:opacity-50"
+          >
+            <RefreshCw size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
             ref={createButtonRef}
             disabled={isDeleting}
             onClick={onCreate}
@@ -239,7 +253,12 @@ export default function ViewApplicationsModal({
                     <button
                       type="button"
                       aria-label={`Delete ${form.title}`}
-                      disabled={isDeleting}
+                      disabled={isDeleting || (form.submissionCount ?? 0) > 0}
+                      title={
+                        (form.submissionCount ?? 0) > 0
+                          ? "Forms with submissions cannot be deleted."
+                          : "Delete application"
+                      }
                       onClick={() => {
                         setConfirmDeleteId(form._id);
                         setDeleteError("");
@@ -337,6 +356,12 @@ export default function ViewApplicationsModal({
                   ))}
                 </ol>
               </details>
+              <ApplicationResponseSection
+                formId={form._id}
+                questions={form.questions}
+                count={form.submissionCount ?? 0}
+                onCountChange={updateSubmissionCount}
+              />
             </article>
           );
         })}

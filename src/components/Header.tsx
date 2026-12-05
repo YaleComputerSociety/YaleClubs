@@ -80,7 +80,7 @@ const Header = () => {
       className="w-full flex flex-col fixed z-50 transition-[margin-top] duration-1000"
     >
       <Banner onHeightChange={(height) => setBannerHeight(height)} />
-      <div className="flex flex-row w-full justify-between p-[22px] md:px-20 bg-background">
+      <div className="flex flex-row w-full justify-between p-[22px] md:px-8 xl:px-20 bg-background">
         <Link href="/" className="flex flex-row items-center">
           <Image src="/assets/logo.svg" alt="Logo" width={30} height={30} unoptimized />
           <div className="ml-3 font-semibold text-xl">YaleClubs</div>
@@ -133,6 +133,9 @@ const Header = () => {
                           <DropdownItem key="profile" className="px-2 py-2 text-lg">
                             <Link href="/Profile">Profile</Link>
                           </DropdownItem>
+                          <DropdownItem key="my-apps" href="/my-apps" className="px-2 py-2 text-lg">
+                            My Apps
+                          </DropdownItem>
                           <DropdownItem
                             key="signout"
                             className="px-2 py-2 text-lg"
@@ -161,7 +164,7 @@ const Header = () => {
             )}
           </div>
         ) : (
-          <div className="hidden sm:flex flex-row items-center gap-x-12 text-xl font-semibold">
+          <div className="hidden sm:flex flex-row items-center gap-x-4 lg:gap-x-8 text-base lg:text-xl font-semibold">
             {links.map(({ href, label }) => (
               <Link key={href} href={href} className="relative">
                 <div
@@ -186,6 +189,9 @@ const Header = () => {
                 <DropdownMenu aria-label="Link Actions" className="bg-white rounded-lg shadow-md p-2">
                   <DropdownItem key="profile" className="hover:text-clubPurple px-2 py-2 text-lg">
                     <Link href="/Profile">Profile</Link>
+                  </DropdownItem>
+                  <DropdownItem key="my-apps" href="/my-apps" className="hover:text-clubPurple px-2 py-2 text-lg">
+                    My Apps
                   </DropdownItem>
                   <DropdownItem
                     key="signout"

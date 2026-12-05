@@ -163,3 +163,63 @@ it("disables repeated deletion while a request is pending", async () => {
   finish({ ok: true, json: async () => ({ deletedId: "form1" }) });
   await screen.findByText("No applications yet");
 });
+
+it("lets club leaders expand submissions and read text answers and selected choices", async () => {
+  respond([{ ...form(), submissionCount: 1 }]);
+  (global.fetch as jest.Mock).mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      submissions: [
+        {
+          _id: "submission1",
+          applicantNetid: "student1",
+          applicantEmail: "student@example.com",
+          submittedAt: "2026-09-10T12:00:00Z",
+          answers: [
+            { questionId: "q1", type: "short-answer", text: "I enjoy chess" },
+            { questionId: "q2", type: "multiple-choice", selectedOptionId: "a" },
+          ],
+        },
+      ],
+      total: 1,
+      nextCursor: null,
+    }),
+  });
+  renderViewer();
+  fireEvent.click(await screen.findByText("View submissions (1)"));
+  fireEvent.click(await screen.findByText("student1"));
+  expect(await screen.findByText("I enjoy chess")).toBeVisible();
+  expect(screen.getByText("student@example.com")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Delete Fall Application" })).toBeDisabled();
+  expect((global.fetch as jest.Mock).mock.calls[1][0]).toBe("/api/application-submissions?formId=form1");
+});
+
+it("updates a stale summary count when the responses are fetched and refreshed", async () => {
+  respond([{ ...form(), submissionCount: 0 }]);
+  const response = {
+    _id: "submission1",
+    applicantNetid: "student1",
+    applicantEmail: "student@example.com",
+    submittedAt: "2026-09-10T12:00:00Z",
+    answers: [],
+  };
+  (global.fetch as jest.Mock).mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ submissions: [response], total: 1, nextCursor: null }),
+  });
+  renderViewer();
+  fireEvent.click(await screen.findByText("View submissions (0)"));
+  await screen.findByText("View submissions (1)");
+  expect(screen.getByRole("button", { name: "Delete Fall Application" })).toBeDisabled();
+  (global.fetch as jest.Mock).mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      submissions: [response, { ...response, _id: "submission2", applicantNetid: "student2" }],
+      total: 2,
+      nextCursor: null,
+    }),
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Refresh submissions" }));
+  await screen.findByText("View submissions (2)");
+  expect(global.fetch).toHaveBeenCalledTimes(3);
+});

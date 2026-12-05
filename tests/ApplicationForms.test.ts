@@ -1,6 +1,7 @@
 import { DELETE, GET, POST } from "@/app/api/application-forms/route";
 import { parseApplicationForm } from "@/lib/applicationForms";
 import ApplicationForm from "@/lib/models/ApplicationForm";
+import ApplicationSubmission from "@/lib/models/ApplicationSubmission";
 import Club from "@/lib/models/Club";
 import connectToDatabase from "@/lib/mongodb";
 import jwt from "jsonwebtoken";
@@ -17,7 +18,12 @@ jest.mock("@/lib/mongodb", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("@/lib/models/Club", () => ({ __esModule: true, default: { findById: jest.fn() } }));
 jest.mock("@/lib/models/ApplicationForm", () => ({
   __esModule: true,
-  default: { create: jest.fn(), find: jest.fn(), deleteOne: jest.fn() },
+  default: { create: jest.fn(), find: jest.fn(), deleteOne: jest.fn(), exists: jest.fn() },
+}));
+
+jest.mock("@/lib/models/ApplicationSubmission", () => ({
+  __esModule: true,
+  default: { aggregate: jest.fn(), exists: jest.fn() },
 }));
 
 function validForm() {
@@ -47,6 +53,9 @@ function request(body: unknown = validForm()) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (ApplicationSubmission.aggregate as jest.Mock).mockResolvedValue([]);
+  (ApplicationSubmission.exists as jest.Mock).mockResolvedValue(null);
+  (ApplicationForm.exists as jest.Mock).mockResolvedValue(null);
   process.env.JWT_SECRET = "test-secret";
   (cookies as jest.Mock).mockResolvedValue({ get: () => ({ value: "test-token" }) });
   (jwt.verify as jest.Mock).mockReturnValue({ netid: "leader1", email: "leader@example.com", role: "user" });
@@ -165,9 +174,12 @@ describe("listing a club's application forms", () => {
     const response = await GET(listRequest());
     expect(response.status).toBe(200);
     expect(ApplicationForm.find).toHaveBeenCalledWith({ clubId: "507f1f77bcf86cd799439011", schemaVersion: 1 });
-    expect(query.select).toHaveBeenCalledWith("_id title opensAt closesAt questions createdAt");
+    expect(query.select).toHaveBeenCalledWith("_id title opensAt closesAt questions createdAt submissionCount");
     expect(query.sort).toHaveBeenCalledWith({ _id: -1 });
-    expect(await response.json()).toEqual({ forms: [{ _id: "form1", title: "Fall Application" }], nextCursor: null });
+    expect(await response.json()).toEqual({
+      forms: [{ _id: "form1", title: "Fall Application", submissionCount: 0 }],
+      nextCursor: null,
+    });
   });
 
   it("requires authentication before querying forms", async () => {
@@ -222,7 +234,12 @@ describe("deleting application forms", () => {
   it("deletes only the requested current form belonging to the authorized club", async () => {
     const response = await DELETE(deleteRequest());
     expect(response.status).toBe(200);
-    expect(ApplicationForm.deleteOne).toHaveBeenCalledWith({ _id: formId, clubId, schemaVersion: 1 });
+    expect(ApplicationForm.deleteOne).toHaveBeenCalledWith({
+      _id: formId,
+      clubId,
+      schemaVersion: 1,
+      submissionCount: { $not: { $gt: 0 } },
+    });
     expect(await response.json()).toEqual({ deletedId: formId });
   });
 
@@ -255,4 +272,36 @@ describe("deleting application forms", () => {
     (ApplicationForm.deleteOne as jest.Mock).mockResolvedValue({ deletedCount: 0 });
     expect((await DELETE(deleteRequest())).status).toBe(404);
   });
+});
+
+it("protects application forms that already have submissions", async () => {
+  (ApplicationForm.deleteOne as jest.Mock).mockResolvedValue({ deletedCount: 0 });
+  (ApplicationForm.exists as jest.Mock).mockResolvedValue({ _id: "507f1f77bcf86cd799439012" });
+  const response = await DELETE({
+    url: "http://localhost:3000/api/application-forms?clubId=507f1f77bcf86cd799439011&formId=507f1f77bcf86cd799439012",
+  } as Request);
+  expect(response.status).toBe(409);
+});
+
+it("uses actual response documents instead of a stale stored submission count", async () => {
+  (ApplicationForm.find as jest.Mock).mockReturnValue({
+    select: jest.fn().mockReturnThis(),
+    sort: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockResolvedValue([{ _id: "form1", submissionCount: 0 }]),
+  });
+  (ApplicationSubmission.aggregate as jest.Mock).mockResolvedValue([{ _id: "form1", count: 1 }]);
+  const response = await GET({
+    url: "http://localhost:3000/api/application-forms?clubId=507f1f77bcf86cd799439011",
+  } as Request);
+  expect((await response.json()).forms[0].submissionCount).toBe(1);
+});
+
+it("does not delete a form with actual responses even when its stored counter is zero", async () => {
+  (ApplicationSubmission.exists as jest.Mock).mockResolvedValue({ _id: "response1" });
+  const response = await DELETE({
+    url: "http://localhost:3000/api/application-forms?clubId=507f1f77bcf86cd799439011&formId=507f1f77bcf86cd799439012",
+  } as Request);
+  expect(response.status).toBe(409);
+  expect(ApplicationForm.deleteOne).not.toHaveBeenCalled();
 });

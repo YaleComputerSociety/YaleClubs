@@ -1,7 +1,7 @@
 "use client";
 
 import { Dispatch, SetStateAction } from "react";
-import { IClub, RecruitmentStatus } from "@/lib/models/Club";
+import type { IClub } from "@/lib/models/Club";
 import Image from "next/image";
 import FollowButton from "./FollowButton";
 import { LabelList } from "./LabelList";
@@ -12,9 +12,17 @@ type ClubCardProps = {
   followedClubs: string[];
   setFollowedClubs: Dispatch<SetStateAction<string[]>>;
   initialFollowing: boolean;
+  now?: number;
 };
 
-const ClubCard = ({ club, onClick, followedClubs, setFollowedClubs, initialFollowing }: ClubCardProps) => {
+const ClubCard = ({
+  club,
+  onClick,
+  followedClubs,
+  setFollowedClubs,
+  initialFollowing,
+  now = Date.now(),
+}: ClubCardProps) => {
   const isFollowing = followedClubs.includes(club._id.toString());
 
   const adjustedFollowers = club.followers
@@ -30,96 +38,11 @@ const ClubCard = ({ club, onClick, followedClubs, setFollowedClubs, initialFollo
     return false;
   };
 
-  const getApplicationStatus = () => {
-    if (!club.recruitmentStatus || club.recruitmentStatus === RecruitmentStatus.NOSELECTION) {
-      return null;
-    }
-
-    switch (club.recruitmentStatus) {
-      case RecruitmentStatus.APPCLOSED:
-        if (club.recruitmentEndDate) {
-          const date = new Date(club.recruitmentEndDate);
-          const now = new Date();
-
-          const localDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
-          if (localDate.getTime() + 3 * 24 * 60 * 60 * 1000 < now.getTime()) {
-            return null;
-          } else {
-            return "Applications Closed";
-          }
-        } else {
-          return null;
-        }
-      // compare recruitment status to the date
-      case RecruitmentStatus.APPENDS:
-        if (club.recruitmentEndDate) {
-          const date = new Date(club.recruitmentEndDate);
-          const now = new Date();
-
-          const localDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
-
-          const formattedDate = localDate.toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-          });
-
-          if (localDate.getTime() + 3 * 24 * 60 * 60 * 1000 < now.getTime()) {
-            return null;
-          }
-
-          if (localDate.getTime() + 24 * 60 * 60 * 1000 < now.getTime()) {
-            return "Applications Closed";
-          }
-
-          return `Applications Close ${formattedDate}`;
-        }
-        return "Applications Closing Soon";
-      case RecruitmentStatus.APPOPENS:
-        if (club.recruitmentStartDate) {
-          const date = new Date(club.recruitmentStartDate);
-          const endDate = club.recruitmentEndDate ? new Date(club.recruitmentEndDate) : null;
-          const now = new Date();
-
-          const localDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
-
-          const formattedDate = localDate.toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-          });
-
-          const endlocalDate = endDate ? new Date(endDate.getTime() + date.getTimezoneOffset() * 60000) : null;
-
-          const endformattedDate = endlocalDate
-            ? endlocalDate.toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-              })
-            : "";
-          if (endlocalDate && endlocalDate.getTime() + 4 * 24 * 60 * 60 * 1000 < now.getTime()) {
-            return null;
-          }
-          if (endlocalDate && endlocalDate.getTime() + 24 * 60 * 60 * 1000 < now.getTime()) {
-            return "Applications Closed";
-          }
-
-          if (localDate.getTime() + 24 * 60 * 60 * 1000 < now.getTime()) {
-            if (endDate) {
-              return `Applications Close ${endformattedDate}`;
-            }
-            return "Applications Open";
-          }
-
-          return `Applications Open ${formattedDate}`;
-        }
-        return "Applications Opening Soon";
-      default:
-        return null;
-    }
-  };
-
   const isFeatured: boolean = false;
-  const applicationStatus = getApplicationStatus();
-  const hasApplicationStatus = applicationStatus !== null;
+  const hasOpenApplications =
+    club.applicationWindows?.some(
+      (window) => new Date(window.opensAt).getTime() <= now && now < new Date(window.closesAt).getTime(),
+    ) ?? false;
 
   return (
     <div className="relative w-full">
@@ -177,11 +100,13 @@ const ClubCard = ({ club, onClick, followedClubs, setFollowedClubs, initialFollo
             </div>
           </div>
         </div>
-        {hasApplicationStatus && (
-          <div className="w-full overflow-hidden cursor-pointer" onClick={onClick}>
+        {hasOpenApplications && (
+          <div className="w-full overflow-hidden cursor-pointer">
             <div className="w-full bg-purple-50 py-2 px-3 md:px-4 rounded-b-xl">
               <div className="flex items-center justify-center">
-                <span className="line-clamp-1 text-purple-800 text-xs sm:text-sm font-medium">{applicationStatus}</span>
+                <span className="line-clamp-1 text-purple-800 text-xs sm:text-sm font-medium">
+                  Applications open · Apply now
+                </span>
               </div>
             </div>
           </div>

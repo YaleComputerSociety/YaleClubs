@@ -35,8 +35,17 @@ const applicationFormSchema = new Schema(
     closesAt: { type: Date, required: true },
     questions: { type: [questionSchema], required: true },
     createdBy: { type: String, required: true },
+    submissionCount: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true, collection: "applicationforms" },
 );
 
-export default mongoose.models.ApplicationForm || mongoose.model("ApplicationForm", applicationFormSchema);
+const ApplicationForm = mongoose.models.ApplicationForm || mongoose.model("ApplicationForm", applicationFormSchema);
+
+// Next.js can retain a compiled model across development hot reloads.
+// Add the counter to an older cached schema before accepting submissions.
+if (!ApplicationForm.schema.path("submissionCount")) {
+  ApplicationForm.schema.add({ submissionCount: applicationFormSchema.obj.submissionCount });
+}
+
+export default ApplicationForm;

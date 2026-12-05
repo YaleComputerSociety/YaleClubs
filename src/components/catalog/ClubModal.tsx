@@ -9,6 +9,7 @@ import { FiCopy } from "react-icons/fi";
 import Board from "./Board";
 import { LabelList } from "./LabelList";
 import { useAuth } from "@/contexts/AuthContext";
+import ClubApplications from "./ClubApplications";
 
 type ClubModalProps = {
   club: IClub;
@@ -23,6 +24,7 @@ const ClubModal = ({ club, onClose, followedClubs, setFollowedClubs, initialFoll
   const isSm = useMediaQuery({ maxWidth: 639 });
   const [canEdit, setCanEdit] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { isLoggedIn, user } = useAuth();
 
   const isFollowing = followedClubs.includes(club._id.toString());
@@ -37,21 +39,21 @@ const ClubModal = ({ club, onClose, followedClubs, setFollowedClubs, initialFoll
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !isSubmitting) onClose();
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [onClose, isSubmitting]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
+      if (!isSubmitting && modalRef.current && !modalRef.current.contains(event.target as Node)) {
         onClose();
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [onClose]);
+  }, [onClose, isSubmitting]);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -186,7 +188,9 @@ const ClubModal = ({ club, onClose, followedClubs, setFollowedClubs, initialFoll
       >
         <div className="bg-white z-50 absolute top-4 left-4 h-5 w-5 rounded-full"></div>
         <Image
-          onClick={onClose}
+          onClick={() => {
+            if (!isSubmitting) onClose();
+          }}
           src="/assets/icons/cancel.svg"
           alt="cancel"
           width={35}
@@ -255,6 +259,11 @@ const ClubModal = ({ club, onClose, followedClubs, setFollowedClubs, initialFoll
               </div>
             </div>
             {isSm && <LabelList club={club} className="whitespace-nowrap flex-wrap mt-4" />}
+            <ClubApplications
+              key={club._id.toString()}
+              clubId={club._id.toString()}
+              onSubmittingChange={setIsSubmitting}
+            />
             <Board isLoggedIn={isLoggedIn} leaders={club.leaders} />
           </div>
 

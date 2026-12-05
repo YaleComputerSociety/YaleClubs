@@ -162,6 +162,8 @@ export interface IClub extends Document {
   recruitmentStartDate?: Date;
   recruitmentEndDate?: Date;
   followers: number;
+  // Included by the catalog API; these windows are not stored on the club.
+  applicationWindows?: { opensAt: string; closesAt: string }[];
   aliases?: string[];
 }
 
