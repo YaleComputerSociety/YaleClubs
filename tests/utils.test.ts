@@ -192,3 +192,34 @@ describe("objectToFormData", () => {
     expect(formData.get("nested")).toBe(JSON.stringify({ key: "value" }));
   });
 });
+
+describe("formatEventDateRange", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { formatEventDateRange } = require("@/lib/utils");
+  const now = new Date(2026, 11, 5, 10);
+
+  it("shows the end time for a one-day event", () => {
+    expect(formatEventDateRange(new Date(2026, 11, 1, 18), new Date(2026, 11, 1, 20), now)).toBe(
+      "Dec 1, 2026, 6:00 PM – 8:00 PM",
+    );
+  });
+
+  it("shows both days for an event spanning several days", () => {
+    expect(formatEventDateRange(new Date(2026, 7, 29, 9), new Date(2026, 11, 19, 12), now)).toBe(
+      "Aug 29, 9:00 AM – Dec 19, 12:00 PM",
+    );
+  });
+
+  it("adds years when the event crosses into another year", () => {
+    expect(formatEventDateRange(new Date(2026, 11, 30, 9), new Date(2027, 0, 2, 17), now)).toBe(
+      "Dec 30, 2026, 9:00 AM – Jan 2, 2027, 5:00 PM",
+    );
+  });
+
+  it("shows just the start when there is no usable end", () => {
+    expect(formatEventDateRange(new Date(2026, 11, 1, 18), undefined, now)).toBe("Dec 1, 2026, 6:00 PM");
+    expect(formatEventDateRange(new Date(2026, 11, 1, 18), new Date(2026, 11, 1, 17), now)).toBe(
+      "Dec 1, 2026, 6:00 PM",
+    );
+  });
+});

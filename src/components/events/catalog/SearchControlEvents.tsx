@@ -13,8 +13,6 @@ import {
   SORT_OPTIONS,
   SortOption,
   sortEvents,
-  SOURCE_OPTIONS,
-  SourceOption,
   WHERE_LABELS,
   WHERE_OPTIONS,
   hasEnded,
@@ -42,7 +40,6 @@ const SearchControlEvent = ({
   const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
   const [sort, setSort] = useState<SortOption>("soonest");
   const [date, setDate] = useState<DateOption>(DEFAULT_FILTERS.date);
-  const [source, setSource] = useState<SourceOption>(DEFAULT_FILTERS.source);
   const [selectedWhere, setSelectedWhere] = useState<string[]>([]); // labels, e.g. "On campus"
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [resultCount, setResultCount] = useState<number | null>(null);
@@ -55,7 +52,6 @@ const SearchControlEvent = ({
     setSearchQuery(saved.search);
     setSort(saved.sort);
     setDate(saved.date);
-    setSource(saved.source);
     setSelectedWhere(saved.where);
     setSelectedTypes(saved.types);
     setSelectedClubs(saved.clubs);
@@ -70,7 +66,7 @@ const SearchControlEvent = ({
       search: searchQuery,
       sort,
       date,
-      source,
+      source: DEFAULT_FILTERS.source,
       where: selectedWhere,
       types: selectedTypes,
       clubs: selectedClubs,
@@ -80,7 +76,7 @@ const SearchControlEvent = ({
     if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
       window.history.replaceState(window.history.state, "", url);
     }
-  }, [urlLoaded, searchQuery, sort, date, source, selectedWhere, selectedTypes, selectedClubs, selectedTags]);
+  }, [urlLoaded, searchQuery, sort, date, selectedWhere, selectedTypes, selectedClubs, selectedTags]);
 
   // Clubs filter: our clubs plus hosts that only appear on imported (YaleConnect) events.
   const clubNamesForFilter = useMemo(() => {
@@ -95,7 +91,6 @@ const SearchControlEvent = ({
     selectedTags.length > 0 ||
     selectedClubs.length > 0 ||
     date !== DEFAULT_FILTERS.date ||
-    source !== DEFAULT_FILTERS.source ||
     selectedWhere.length > 0 ||
     selectedTypes.length > 0;
 
@@ -104,7 +99,6 @@ const SearchControlEvent = ({
     setSelectedTags([]);
     setSelectedClubs([]);
     setDate(DEFAULT_FILTERS.date);
-    setSource(DEFAULT_FILTERS.source);
     setSelectedWhere([]);
     setSelectedTypes([]);
   };
@@ -191,11 +185,11 @@ const SearchControlEvent = ({
       });
     }
 
-    // Filter by date, source, where and type
+    // Filter by date, where and type (both sources are always shown)
     const whereValues = WHERE_OPTIONS.filter((value) => selectedWhere.includes(WHERE_LABELS[value]));
     const filteredByOptions = filterEvents(
       filteredBySearch,
-      { date, source, where: whereValues, eventTypes: selectedTypes },
+      { date, source: DEFAULT_FILTERS.source, where: whereValues, eventTypes: selectedTypes },
       now,
     );
 
@@ -229,7 +223,6 @@ const SearchControlEvent = ({
     selectedClubs,
     sort,
     date,
-    source,
     selectedWhere,
     selectedTypes,
     trie,
@@ -277,13 +270,6 @@ const SearchControlEvent = ({
           setSelectedItems={setSelectedWhere}
           allItems={WHERE_OPTIONS.map((value) => WHERE_LABELS[value])}
           label="Where"
-        />
-        <SelectFilter
-          label="Source"
-          value={source}
-          options={SOURCE_OPTIONS}
-          onChange={setSource}
-          defaultValue={DEFAULT_FILTERS.source}
         />
       </div>
       {filtersActive && (

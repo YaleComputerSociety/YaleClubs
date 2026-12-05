@@ -121,6 +121,24 @@ export const objectToFormData = (formDataObject: Record<string, any>): FormData 
  * Formats an event's time as e.g. "7:00 PM – 9:00 PM", or with dates when it spans days:
  * "Aug 29, 9:00 AM – Dec 19, 12:00 PM". Without an end time it returns just the start time.
  */
+/**
+ * An event's date and time with its end, for cards:
+ * - one day:   "Dec 1, 2026, 6:00 PM – 8:00 PM"
+ * - many days: "Aug 29, 9:00 AM – Dec 19, 12:00 PM" (years shown when not this year, or when they differ)
+ * - no end:    "Dec 1, 2026, 6:00 PM"
+ */
+export function formatEventDateRange(start: Date | string, end?: Date | string, now: Date = new Date()): string {
+  const s = new Date(start);
+  const e = end ? new Date(end) : undefined;
+  const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const day = (d: Date, withYear: boolean) =>
+    d.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) });
+  if (!e || isNaN(e.getTime()) || e <= s) return `${day(s, true)}, ${time(s)}`;
+  if (s.toDateString() === e.toDateString()) return `${day(s, true)}, ${time(s)} – ${time(e)}`;
+  const showYears = s.getFullYear() !== e.getFullYear() || s.getFullYear() !== now.getFullYear();
+  return `${day(s, showYears)}, ${time(s)} – ${day(e, showYears)}, ${time(e)}`;
+}
+
 export function formatEventTimeRange(start: Date | string, end?: Date | string): string {
   const s = new Date(start);
   const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });

@@ -4,6 +4,7 @@ import { IEvent, Tag } from "@/lib/models/Event";
 import { TagBlock } from "./TagBlock";
 import EventLocation from "@/components/events/EventLocation";
 import EventCoverImage from "@/components/events/EventCoverImage";
+import { formatEventDateRange } from "@/lib/utils";
 
 type FeaturedEventCardProps = {
   event: IEvent;
@@ -36,12 +37,7 @@ const FeaturedEventCard = ({ event, onClick }: FeaturedEventCardProps) => {
 
         <div className="flex flex-col text-sm text-white mb-2">
           <EventLocation event={event} className="truncate" />
-          <div className="truncate">
-            {new Date(event.start).toLocaleString(undefined, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
-          </div>
+          <div className="truncate">{formatEventDateRange(event.start, event.end)}</div>
         </div>
         <div className="flex gap-2 mb-3 overflow-x-auto scrollbar-hide whitespace-nowrap">
           {event.tags?.slice(0, 3).map((tag: Tag, index) => (
