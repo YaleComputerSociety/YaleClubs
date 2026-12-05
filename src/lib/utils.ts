@@ -1,4 +1,5 @@
 import { IEvent } from "./models/Event";
+import { formatZonedDay, formatZonedTime, sameZonedDay, zonedParts } from "./eventTime";
 
 export const getAdjustedNumMembers = (numMembers: number): string => {
   if (numMembers <= 15) {
@@ -122,7 +123,7 @@ export const objectToFormData = (formDataObject: Record<string, any>): FormData 
  * "Aug 29, 9:00 AM – Dec 19, 12:00 PM". Without an end time it returns just the start time.
  */
 /**
- * An event's date and time with its end, for cards:
+ * An event's date and time with its end, for cards, in New Haven time:
  * - one day:   "Dec 1, 2026, 6:00 PM – 8:00 PM"
  * - many days: "Aug 29, 9:00 AM – Dec 19, 12:00 PM" (years shown when not this year, or when they differ)
  * - no end:    "Dec 1, 2026, 6:00 PM"
@@ -130,34 +131,29 @@ export const objectToFormData = (formDataObject: Record<string, any>): FormData 
 export function formatEventDateRange(start: Date | string, end?: Date | string, now: Date = new Date()): string {
   const s = new Date(start);
   const e = end ? new Date(end) : undefined;
-  const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  const day = (d: Date, withYear: boolean) =>
-    d.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) });
-  if (!e || isNaN(e.getTime()) || e <= s) return `${day(s, true)}, ${time(s)}`;
-  if (s.toDateString() === e.toDateString()) return `${day(s, true)}, ${time(s)} – ${time(e)}`;
-  const showYears = s.getFullYear() !== e.getFullYear() || s.getFullYear() !== now.getFullYear();
-  return `${day(s, showYears)}, ${time(s)} – ${day(e, showYears)}, ${time(e)}`;
+  if (!e || isNaN(e.getTime()) || e <= s) return `${formatZonedDay(s, true)}, ${formatZonedTime(s)}`;
+  if (sameZonedDay(s, e)) return `${formatZonedDay(s, true)}, ${formatZonedTime(s)} – ${formatZonedTime(e)}`;
+  const year = (d: Date) => zonedParts(d).year;
+  const showYears = year(s) !== year(e) || year(s) !== year(now);
+  return `${formatZonedDay(s, showYears)}, ${formatZonedTime(s)} – ${formatZonedDay(e, showYears)}, ${formatZonedTime(e)}`;
 }
 
 /**
- * Just the hours of an event, without dates, e.g. "9:00 AM – 12:00 PM" (or the start time
- * alone when there is no end). Used for live events, which show a LIVE badge instead of dates.
+ * Just the hours, without dates, in New Haven time: "9:00 AM – 12:00 PM", or the start time
+ * alone when there is no later end.
  */
 export function formatEventHours(start: Date | string, end?: Date | string): string {
-  const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const s = new Date(start);
   const e = end ? new Date(end) : undefined;
-  if (!e || isNaN(e.getTime()) || e <= s) return time(s);
-  return `${time(s)} – ${time(e)}`;
+  if (!e || isNaN(e.getTime()) || e <= s) return formatZonedTime(s);
+  return `${formatZonedTime(s)} – ${formatZonedTime(e)}`;
 }
 
+/** The popup's time line, in New Haven time: "6:00 PM – 8:00 PM", or with dates across days. */
 export function formatEventTimeRange(start: Date | string, end?: Date | string): string {
   const s = new Date(start);
-  const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const e = end ? new Date(end) : undefined;
-  if (!e || isNaN(e.getTime()) || e <= s) return time(s);
-  if (s.toDateString() === e.toDateString()) return `${time(s)} – ${time(e)}`;
-  const dateTime = (d: Date) =>
-    d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  return `${dateTime(s)} – ${dateTime(e)}`;
+  if (!e || isNaN(e.getTime()) || e <= s) return formatZonedTime(s);
+  if (sameZonedDay(s, e)) return `${formatZonedTime(s)} – ${formatZonedTime(e)}`;
+  return `${formatZonedDay(s)}, ${formatZonedTime(s)} – ${formatZonedDay(e)}, ${formatZonedTime(e)}`;
 }

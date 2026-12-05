@@ -1,5 +1,6 @@
 // Type-only import: keeps mongoose (from the model file) out of client bundles that use this.
 import type { IEvent } from "@/lib/models/Event";
+import { sameZonedDay, zonedDate, zonedDayAfter, zonedParts } from "@/lib/eventTime";
 
 /** Sorting and filtering for the Events page. Pure functions so they can be unit-tested. */
 
@@ -84,21 +85,22 @@ export function isLive(event: TimedEvent, now: Date = new Date()): boolean {
 }
 
 /**
- * An event spanning at least this many days is a series that meets in sessions (e.g. Aug 29 –
- * Dec 19, 9:00 AM – 12:00 PM). Shorter multi-day events, like a weekend hackathon, run
- * continuously from start to end.
+ * True for an event that spans more than one day (New Haven time), e.g. Aug 29, 9:00 AM –
+ * Dec 19, 12:00 PM, or a play running Dec 3 – Dec 6, 8:00 – 10:00 PM. These meet in daily
+ * sessions from the start's time of day to the end's, and are only live during a session.
  */
-export const SERIES_MIN_DAYS = 7;
-
-/** True for an event long enough to be treated as a series of sessions. */
 export function isSeries(event: TimedEvent): boolean {
-  const start = new Date(event.start).getTime();
-  const end = event.end ? new Date(event.end).getTime() : NaN;
-  return Number.isFinite(end) && end - start >= SERIES_MIN_DAYS * 24 * 60 * 60 * 1000;
+  const start = new Date(event.start);
+  const end = event.end ? new Date(event.end) : null;
+  return !!end && !isNaN(end.getTime()) && end > start && !sameZonedDay(start, end);
 }
 
-/** One session of a series. `live` is true while it is happening. */
-export type Session = { start: Date; end: Date; live: boolean };
+/**
+ * One session of a series. `live` is true while it is happening. `hasHours` is false when the
+ * series starts and ends at the same time of day (e.g. 1:00 PM – 1:00 PM): then only the start
+ * time is known, and the session is never shown as live.
+ */
+export type Session = { start: Date; end: Date; live: boolean; hasHours: boolean };
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 
@@ -121,40 +123,42 @@ export function meetingDaysFromTitle(title: string | undefined): Set<number> | n
 }
 
 /**
- * For a series (an event spanning SERIES_MIN_DAYS or more, like "Aug 29, 9:00 AM –
- * Dec 19, 12:00 PM"), the session happening now or the next one: each meeting day from the
- * start's time of day to the end's time of day (past midnight if the end time is earlier).
- * Meeting days come from the title when it names them, otherwise every day.
+ * For a series (see isSeries), the session happening now or the next one, in New Haven time:
+ * each meeting day from the start's time of day to the end's (past midnight if the end time is
+ * earlier). Meeting days come from the title when it names them, otherwise every day. A series
+ * whose start and end times are the same gets sessions with no length: its start time is shown
+ * until it passes, then the next day's.
  *
- * Returns null when the event isn't a series, hasn't started yet, or has no sessions left;
- * those show their normal dates.
+ * Returns null when the event isn't a series, hasn't started yet, or has no sessions left.
  */
 export function currentSession(
   event: TimedEvent & { name?: string | undefined },
   now: Date = new Date(),
 ): Session | null {
+  if (!isSeries(event)) return null;
   const seriesStart = new Date(event.start);
-  const seriesEnd = event.end ? new Date(event.end) : null;
-  if (!seriesEnd || isNaN(seriesEnd.getTime()) || seriesEnd <= seriesStart) return null;
-  if (!isSeries(event)) return null; // a one-day or short multi-day event
+  const seriesEnd = new Date(event.end!);
   if (now < seriesStart || now >= seriesEnd) return null;
 
-  const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
-  let length = minutesOf(seriesEnd) - minutesOf(seriesStart);
-  if (length <= 0) length += 24 * 60; // e.g. 7:00 PM – 1:00 AM
+  const from = zonedParts(seriesStart);
+  const to = zonedParts(seriesEnd);
+  let length = to.hour * 60 + to.minute - (from.hour * 60 + from.minute);
+  if (length < 0) length += 24 * 60; // e.g. 7:00 PM – 1:00 AM
+  const hasHours = length > 0;
   const meetingDays = meetingDaysFromTitle(event.name);
 
   // Look from yesterday (a session that runs past midnight) through the next week.
   for (let offset = -1; offset <= 7; offset++) {
-    const sessionStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-    sessionStart.setHours(seriesStart.getHours(), seriesStart.getMinutes(), 0, 0);
+    const day = zonedDayAfter(now, offset);
+    const sessionStart = zonedDate(day.year, day.month, day.day, from.hour, from.minute);
     const sessionEnd = new Date(sessionStart.getTime() + length * 60 * 1000);
 
     if (sessionStart < seriesStart || sessionEnd > seriesEnd) continue;
-    if (meetingDays && !meetingDays.has(sessionStart.getDay())) continue;
-    if (sessionEnd <= now) continue;
+    if (meetingDays && !meetingDays.has(zonedParts(sessionStart).weekday)) continue;
+    // A session with hours is over once it ends; one without hours once its start time passes.
+    if (hasHours ? sessionEnd <= now : sessionStart < now) continue;
 
-    return { start: sessionStart, end: sessionEnd, live: sessionStart <= now };
+    return { start: sessionStart, end: sessionEnd, live: hasHours && sessionStart <= now, hasHours };
   }
   return null;
 }
