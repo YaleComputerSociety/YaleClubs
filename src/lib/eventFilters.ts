@@ -78,6 +78,11 @@ export function currentEventsQuery(now: Date = new Date()) {
   };
 }
 
+/** True while an event is happening: it has started and hasn't ended yet. */
+export function isLive(event: TimedEvent, now: Date = new Date()): boolean {
+  return new Date(event.start).getTime() <= now.getTime() && !hasEnded(event, now);
+}
+
 /** True once an event is over. Events that started but haven't ended (ongoing) are not. */
 export function hasEnded(event: TimedEvent, now: Date = new Date()): boolean {
   return eventEndTime(event) < now.getTime();

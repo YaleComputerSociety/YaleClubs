@@ -139,6 +139,18 @@ export function formatEventDateRange(start: Date | string, end?: Date | string, 
   return `${day(s, showYears)}, ${time(s)} – ${day(e, showYears)}, ${time(e)}`;
 }
 
+/**
+ * Just the hours of an event, without dates, e.g. "9:00 AM – 12:00 PM" (or the start time
+ * alone when there is no end). Used for live events, which show a LIVE badge instead of dates.
+ */
+export function formatEventHours(start: Date | string, end?: Date | string): string {
+  const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const s = new Date(start);
+  const e = end ? new Date(end) : undefined;
+  if (!e || isNaN(e.getTime()) || e <= s) return time(s);
+  return `${time(s)} – ${time(e)}`;
+}
+
 export function formatEventTimeRange(start: Date | string, end?: Date | string): string {
   const s = new Date(start);
   const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
