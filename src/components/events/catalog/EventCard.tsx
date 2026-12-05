@@ -1,39 +1,43 @@
-import Image from "next/image";
 import { IEvent, Tag } from "@/lib/models/Event";
 import { TagBlock } from "./TagBlock";
+import EventLocation from "@/components/events/EventLocation";
+import EventCoverImage, { EVENT_BANNER_RATIO } from "@/components/events/EventCoverImage";
+import EventWhen from "@/components/events/EventWhen";
+import { IClub } from "@/lib/models/Club";
+import EventClubNames from "@/components/events/EventClubNames";
 
 type EventCardProps = {
   event: IEvent;
   onClick: () => void;
+  /** Clubs by name, so a host club's name can open that club. */
+  clubsByName?: Map<string, IClub> | undefined;
+  onClubClick?: ((club: IClub) => void) | undefined;
 };
 
-const EventCard = ({ event, onClick }: EventCardProps) => {
+const EventCard = ({ event, onClick, clubsByName, onClubClick }: EventCardProps) => {
   return (
     <div onClick={onClick} className="flex flex-col cursor-pointer rounded-lg">
-      <div className="aspect-square relative mb-4 border border-gray-100 rounded-lg">
-        <Image
-          src={event.flyer && event.flyer.trim() !== "" ? event.flyer : "/assets/default-background.png"}
-          alt="Event Flyer"
-          fill
-          className="rounded-xl object-cover"
-          priority
-        />
-      </div>
+      <EventCoverImage
+        src={event.flyer}
+        alt={event.imageAlt || "Event Flyer"}
+        ratio={EVENT_BANNER_RATIO}
+        className="mb-4 rounded-xl border border-gray-100"
+        sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, (min-width: 640px) 50vw, 100vw"
+        priority
+      />
 
       <div className="flex flex-col gap-y-1">
         <div className="text-lg font-semibold line-clamp-1">{event.name}</div>
-        <div className="text-sm font-bold text-gray-600 line-clamp-1">
-          {event.clubs?.length ? event.clubs.join(" x ") : "No clubs listed"}
-        </div>
+        <EventClubNames
+          names={event.clubs}
+          clubsByName={clubsByName}
+          onClubClick={onClubClick}
+          className="text-sm font-bold text-gray-600 line-clamp-1"
+        />
 
         <div className="flex flex-col text-sm mb-2">
-          <div className="truncate">{event.location}</div>
-          <div className="truncate">
-            {new Date(event.start).toLocaleString(undefined, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
-          </div>
+          <EventLocation event={event} className="truncate" />
+          <EventWhen event={event} />
         </div>
         <div className="flex gap-1 scrollbar-hide overflow-x-auto">
           {event.tags?.slice(0, 2).map((tag: Tag, index) => (

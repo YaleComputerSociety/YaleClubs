@@ -5,7 +5,7 @@ const SkeletonEventCard = () => {
 
   return (
     <div className="flex flex-col cursor-pointer rounded-lg">
-      <div className="aspect-square shadow-md animate-pulse relative mb-4 border border-gray-100 bg-gray-300/30 rounded-lg" />
+      <div className="aspect-[2/1] shadow-md animate-pulse relative mb-4 border border-gray-100 bg-gray-300/30 rounded-lg" />
       <div className="flex flex-col gap-y-1">
         <div className={`${skeletonBlockStyle} line-clamp-1 w-1/2`} />
         <div className={`${skeletonBlockStyle} line-clamp-1`} />

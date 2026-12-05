@@ -14,8 +14,10 @@ import Catalog from "@/components/events/catalog/Catalog";
 import { MdLockOutline } from "react-icons/md";
 
 import { IEvent } from "@/lib/models/Event";
+import { hasEnded, pickFeaturedEvents } from "@/lib/eventFilters";
 import { IClub } from "@/lib/models/Club";
 import CreateEventButton from "@/components/events/update/CreateEventButton";
+import ClubModal from "@/components/catalog/ClubModal";
 
 const useSkeletonCount = () => {
   const [skeletonCount, setSkeletonCount] = useState(8);
@@ -45,25 +47,35 @@ const useSkeletonCount = () => {
   return skeletonCount;
 };
 
-function getRandomThree(array: IEvent[]) {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled.slice(0, 3);
-}
-
 export default function EventsPage() {
   const [events, setEvents] = useState<IEvent[]>([]);
   const [clubs, setClubs] = useState<IClub[]>([]);
+  // Every club, not just Yale College ones, so any host club's name can open its info.
+  const [allClubs, setAllClubs] = useState<IClub[]>([]);
+  const [selectedClub, setSelectedClub] = useState<IClub | null>(null);
+  const [followedClubs, setFollowedClubs] = useState<string[]>([]);
+  // Clubs followed when the page loaded, so a club's follower count updates correctly.
+  const [initialFollowedClubs, setInitialFollowedClubs] = useState<string[]>([]);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   const [currentUpcomingEvents, setCurrentUpcomingEvents] = useState<IEvent[]>([]);
-  const [currentPastEvents, setCurrentPastEvents] = useState<IEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [featuredEvents, setFeaturedEvents] = useState<IEvent[]>([]);
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
+  const netid = user?.netid;
+
+  // Which clubs the user follows, for the Follow button in a club's popup.
+  useEffect(() => {
+    if (!netid) return;
+    axios
+      .get("/api/users", { params: { netid } })
+      .then((response) => {
+        const followed: string[] = response.data?.user?.followedClubs ?? [];
+        setFollowedClubs(followed);
+        setInitialFollowedClubs(followed);
+      })
+      .catch((error) => console.error("Error fetching followed clubs:", error));
+  }, [netid]);
   const pathname = usePathname();
   const skeletonCount = useSkeletonCount();
 
@@ -88,7 +100,8 @@ export default function EventsPage() {
         setIsInitialLoading(true);
         setError(null);
         const [eventsResponse, clubsResponse] = await Promise.all([
-          axios.get<IEvent[]>("/api/events/", {
+          // Only events that are still on: ended ones stay in the database but not on this page.
+          axios.get<IEvent[]>("/api/events/?current=true", {
             headers: {
               "Content-Type": "application/json",
             },
@@ -100,22 +113,18 @@ export default function EventsPage() {
           .filter((club) => club.school === "Yale College")
           .sort((a, b) => a.name.localeCompare(b.name));
 
-        setEvents(eventsResponse.data);
-        setClubs(yaleCollegeClubs);
-
-        // Split and sort events
+        // Drop anything that ended since the last sync marked it (the sync runs once a day).
         const now = new Date();
         const upcoming = eventsResponse.data
-          .filter((event) => new Date(event.start) >= now)
+          .filter((event) => !hasEnded(event, now))
           .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
 
-        const past = eventsResponse.data
-          .filter((event) => new Date(event.start) < now)
-          .sort((a, b) => new Date(b.start).getTime() - new Date(a.start).getTime());
-
+        setEvents(upcoming);
+        setClubs(yaleCollegeClubs);
+        setAllClubs(clubsResponse.data);
         setCurrentUpcomingEvents(upcoming);
-        setCurrentPastEvents(past);
-        setFeaturedEvents(getRandomThree(upcoming));
+        // Three at random from events in the next 30 days.
+        setFeaturedEvents(pickFeaturedEvents(upcoming, now));
       } catch (error) {
         console.error("Error fetching data:", error);
         setError("Failed to load events. Please try reloading the page.");
@@ -185,7 +194,6 @@ export default function EventsPage() {
                 clubsForFilter={clubs}
                 events={events}
                 setCurrentUpcomingEvents={setCurrentUpcomingEvents}
-                setCurrentPastEvents={setCurrentPastEvents}
               />
             </div>
 
@@ -193,15 +201,24 @@ export default function EventsPage() {
 
             <div className="w-full">
               <Catalog
-                clubs={clubs}
+                clubs={allClubs}
+                onClubClick={setSelectedClub}
                 featuredEvents={featuredEvents}
                 upcomingEvents={currentUpcomingEvents}
-                pastEvents={currentPastEvents}
                 isLoading={isInitialLoading}
-                showFeatured={currentUpcomingEvents.length + currentPastEvents.length === events.length}
+                showFeatured={currentUpcomingEvents.length === events.length}
                 skeletonCount={skeletonCount}
                 isMobile={isMobile}
               />
+              {selectedClub && (
+                <ClubModal
+                  club={selectedClub}
+                  onClose={() => setSelectedClub(null)}
+                  followedClubs={followedClubs}
+                  setFollowedClubs={setFollowedClubs}
+                  initialFollowing={initialFollowedClubs.includes(selectedClub._id.toString())}
+                />
+              )}
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { IEvent } from "./models/Event";
+import { formatZonedDay, formatZonedTime, sameZonedDay, zonedParts } from "./eventTime";
 
 export const getAdjustedNumMembers = (numMembers: number): string => {
   if (numMembers <= 15) {
@@ -68,14 +69,18 @@ export function generateGoogleCalendarLink(event: IEvent): string {
   const baseUrl = "https://calendar.google.com/calendar/render?action=TEMPLATE";
 
   const startDate = new Date(event.start);
-  const endDate = new Date(startDate);
-  // one hour long event by default -- maybe we have custom end times in the future.
-  endDate.setHours(startDate.getHours() + 1);
+  let endDate = event.end ? new Date(event.end) : new Date(NaN);
+  if (isNaN(endDate.getTime()) || endDate <= startDate) {
+    // One hour long by default when there's no valid end time.
+    endDate = new Date(startDate);
+    endDate.setHours(startDate.getHours() + 1);
+  }
 
   const params = new URLSearchParams({
     text: event.name,
     details: event.description || "",
-    location: event.location || "",
+    // For hidden YaleConnect locations, put the event page link in the calendar entry instead.
+    location: (event.locationHidden ? event.externalLink : event.location) || "",
     dates: formatDateTime(event.start) + "/" + formatDateTime(endDate),
   });
 
@@ -112,3 +117,43 @@ export const objectToFormData = (formDataObject: Record<string, any>): FormData 
   });
   return formData;
 };
+
+/**
+ * Formats an event's time as e.g. "7:00 PM – 9:00 PM", or with dates when it spans days:
+ * "Aug 29, 9:00 AM – Dec 19, 12:00 PM". Without an end time it returns just the start time.
+ */
+/**
+ * An event's date and time with its end, for cards, in New Haven time:
+ * - one day:   "Dec 1, 2026, 6:00 PM – 8:00 PM"
+ * - many days: "Aug 29, 9:00 AM – Dec 19, 12:00 PM" (years shown when not this year, or when they differ)
+ * - no end:    "Dec 1, 2026, 6:00 PM"
+ */
+export function formatEventDateRange(start: Date | string, end?: Date | string, now: Date = new Date()): string {
+  const s = new Date(start);
+  const e = end ? new Date(end) : undefined;
+  if (!e || isNaN(e.getTime()) || e <= s) return `${formatZonedDay(s, true)}, ${formatZonedTime(s)}`;
+  if (sameZonedDay(s, e)) return `${formatZonedDay(s, true)}, ${formatZonedTime(s)} – ${formatZonedTime(e)}`;
+  const year = (d: Date) => zonedParts(d).year;
+  const showYears = year(s) !== year(e) || year(s) !== year(now);
+  return `${formatZonedDay(s, showYears)}, ${formatZonedTime(s)} – ${formatZonedDay(e, showYears)}, ${formatZonedTime(e)}`;
+}
+
+/**
+ * Just the hours, without dates, in New Haven time: "9:00 AM – 12:00 PM", or the start time
+ * alone when there is no later end.
+ */
+export function formatEventHours(start: Date | string, end?: Date | string): string {
+  const s = new Date(start);
+  const e = end ? new Date(end) : undefined;
+  if (!e || isNaN(e.getTime()) || e <= s) return formatZonedTime(s);
+  return `${formatZonedTime(s)} – ${formatZonedTime(e)}`;
+}
+
+/** The popup's time line, in New Haven time: "6:00 PM – 8:00 PM", or with dates across days. */
+export function formatEventTimeRange(start: Date | string, end?: Date | string): string {
+  const s = new Date(start);
+  const e = end ? new Date(end) : undefined;
+  if (!e || isNaN(e.getTime()) || e <= s) return formatZonedTime(s);
+  if (sameZonedDay(s, e)) return `${formatZonedTime(s)} – ${formatZonedTime(e)}`;
+  return `${formatZonedDay(s)}, ${formatZonedTime(s)} – ${formatZonedDay(e)}, ${formatZonedTime(e)}`;
+}

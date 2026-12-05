@@ -1,7 +1,8 @@
 import connectToDatabase from "@/lib/mongodb";
 import Event from "@/lib/models/Event";
 import { NextResponse } from "next/server";
-import { Tag, IEventInput } from "@/lib/models/Event";
+import { Tag, IEventInput, EventStatus } from "@/lib/models/Event";
+import { currentEventsQuery, hasEnded } from "@/lib/eventFilters";
 import Club, { ClubLeader, IClub } from "@/lib/models/Club";
 import UpdateLog from "@/lib/models/Updates";
 import { cookies } from "next/headers";
@@ -56,7 +57,12 @@ const generateChangeLog = (
   return changes.join(", ");
 };
 
-export async function GET(): Promise<NextResponse> {
+/**
+ * Lists events. `?current=true` returns only events that are still on (what the Events page
+ * shows). Without it, ended events are included too: the create/edit page needs them for the
+ * per-club monthly event limit and to open an existing event.
+ */
+export async function GET(req: Request): Promise<NextResponse> {
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get("token");
@@ -67,7 +73,8 @@ export async function GET(): Promise<NextResponse> {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const events = await Event.find().sort({ start: 1 });
+    const currentOnly = new URL(req.url).searchParams.get("current") === "true";
+    const events = await Event.find(currentOnly ? currentEventsQuery() : {}).sort({ start: 1 });
 
     return NextResponse.json(events, { status: 200 });
   } catch (error) {
@@ -261,6 +268,12 @@ export async function PUT(req: Request): Promise<NextResponse> {
       { $set: validUpdateData },
       { new: true, runValidators: true },
     );
+
+    // An ended event moved to a later date is back on.
+    if (updatedEvent && updatedEvent.status === EventStatus.Ended && !hasEnded(updatedEvent)) {
+      updatedEvent.status = EventStatus.Active;
+      await updatedEvent.save();
+    }
 
     const changeLog = generateChangeLog(
       {

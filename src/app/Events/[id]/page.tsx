@@ -1,8 +1,11 @@
 import connectToDatabase from "@/lib/mongodb";
 import Event, { IEvent } from "@/lib/models/Event";
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
+import EventSourceDetails from "@/components/events/EventSourceDetails";
+import { formatEventTimeRange } from "@/lib/utils";
+import EventLocation from "@/components/events/EventLocation";
+import EventCoverImage from "@/components/events/EventCoverImage";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -64,23 +67,41 @@ export default async function EventDetailPage({ params }: PageProps) {
       </Link>
       <main className="min-h-screen flex items-center justify-center px-4 py-10 bg-gray-50">
         <div className="w-full max-w-3xl bg-white rounded-2xl shadow-lg overflow-hidden">
-          <div className="relative w-full aspect-[2/1] bg-gray-100">
-            <Image
-              src={event.flyer && event.flyer.trim() !== "" ? event.flyer : "/assets/default-background.png"}
-              alt="Event Flyer"
-              fill
-              className="object-cover"
-              priority
-            />
-          </div>
+          <EventCoverImage
+            src={event.flyer}
+            alt={event.imageAlt || "Event Flyer"}
+            ratio="auto"
+            sizes="(min-width: 768px) 768px, 100vw"
+            priority
+          />
           <div className="p-6">
             <h1 className="text-2xl font-bold mb-2">{event.name}</h1>
             <div className="text-gray-700 mb-3">
-              <div>{new Date(event.start).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</div>
-              <div>{event.location}</div>
+              <div>
+                {new Date(event.start).toLocaleDateString(undefined, { dateStyle: "medium" })},{" "}
+                {formatEventTimeRange(event.start, event.end)}
+              </div>
+              <EventLocation
+                event={{
+                  location: event.location,
+                  locationHidden: event.locationHidden,
+                  externalLink: event.externalLink,
+                }}
+              />
               <div className="font-medium">{event.clubs?.length ? event.clubs.join(" x ") : "No clubs listed"}</div>
             </div>
             <p className="text-gray-800 whitespace-pre-wrap">{event.description}</p>
+            <EventSourceDetails
+              event={{
+                source: event.source,
+                eventType: event.eventType,
+                locationType: event.locationType,
+                foodProvided: event.foodProvided,
+                hostCategory: event.hostCategory,
+                topics: event.topics ? [...event.topics] : [],
+                externalLink: event.externalLink,
+              }}
+            />
           </div>
         </div>
       </main>

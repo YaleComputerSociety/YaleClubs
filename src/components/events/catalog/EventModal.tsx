@@ -5,19 +5,24 @@ import Image from "next/image";
 import Link from "next/link";
 import { IEvent } from "@/lib/models/Event";
 import { TagBlock } from "./TagBlock";
-import { generateGoogleCalendarLink } from "@/lib/utils";
+import EventLocation from "@/components/events/EventLocation";
+import { formatEventTimeRange, generateGoogleCalendarLink } from "@/lib/utils";
+import EventSourceDetails from "@/components/events/EventSourceDetails";
 import { IClub } from "@/lib/models/Club";
 import { useAuth } from "@/contexts/AuthContext";
 import { FaTrash } from "react-icons/fa";
 import axios from "axios";
+import EventCoverImage, { DEFAULT_EVENT_IMAGE } from "@/components/events/EventCoverImage";
 type EventModalProps = {
   event: IEvent;
   associatedClubLeaders: ClubLeader[];
   onClose: () => void;
   associatedClubs: IClub[];
+  /** Opens a host club's info. */
+  onClubClick?: ((club: IClub) => void) | undefined;
 };
 
-const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: EventModalProps) => {
+const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs, onClubClick }: EventModalProps) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const [canEdit, setCanEdit] = useState(false);
   const { isLoggedIn, user } = useAuth();
@@ -121,15 +126,14 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
 
         <EditDeleteButton />
 
-        <div className="relative w-full aspect-square shadow-lg">
-          <Image
-            src={event.flyer || "/assets/default-background.png"}
-            alt="Flyer"
-            className="object-cover"
-            fill
-            priority
-          />
-        </div>
+        <EventCoverImage
+          src={event.flyer}
+          alt={event.imageAlt || "Flyer"}
+          ratio="auto"
+          className="shadow-lg"
+          sizes="(min-width: 768px) 720px, 100vw"
+          priority
+        />
 
         <div className="max-w-lg mx-auto p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
@@ -146,18 +150,30 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
                     day: "numeric",
                   })}
                 </div>
-                <div>{new Date(event.start).toLocaleString(undefined, { timeStyle: "short" })}</div>
-                <div>{event.location}</div>
+                <div>{formatEventTimeRange(event.start, event.end)}</div>
+                <EventLocation event={event} />
               </div>
               <div className="flex flex-wrap gap-2 text-xs mt-2">
                 {event.registrationLink && (
-                  <Link href={event.registrationLink}>
+                  <Link href={event.registrationLink} target="_blank" rel="noopener noreferrer">
                     <button className="bg-blue-500 p-2 rounded-lg text-white font-bold">Register for Event</button>
+                  </Link>
+                )}
+                {event.externalLink && (
+                  <Link href={event.externalLink} target="_blank" rel="noopener noreferrer">
+                    <button className="bg-sky-700 p-2 rounded-lg text-white font-bold">View on YaleConnect</button>
                   </Link>
                 )}
                 <Link href={generateGoogleCalendarLink(event)} target="_blank" rel="noopener noreferrer">
                   <button className="bg-violet-600 p-2 rounded-lg text-white font-bold">Add to Calendar</button>
                 </Link>
+                {event.icalLink && (
+                  <Link href={event.icalLink} target="_blank" rel="noopener noreferrer">
+                    <button className="bg-gray-100 p-2 rounded-lg text-gray-900 font-bold hover:bg-gray-200">
+                      Apple / Outlook (.ics)
+                    </button>
+                  </Link>
+                )}
                 <button
                   className="bg-gray-100 p-2 rounded-lg text-gray-900 font-bold hover:bg-gray-200"
                   onClick={async () => {
@@ -167,12 +183,12 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
 
                     // Try Web Share API with image file support (use flyer directly to avoid OG fetch)
                     try {
-                      const imgUrl =
-                        event.flyer && event.flyer.trim() !== "" ? event.flyer : "/assets/default-background.png";
+                      const imgUrl = event.flyer && event.flyer.trim() !== "" ? event.flyer : DEFAULT_EVENT_IMAGE;
                       const res = await fetch(imgUrl, { cache: "no-store" });
                       if (res.ok) {
                         const blob = await res.blob();
-                        const fileName = `event-${event._id.toString()}${blob.type === "image/jpeg" ? ".jpg" : ".png"}`;
+                        const ext = blob.type === "image/jpeg" ? ".jpg" : blob.type === "image/webp" ? ".webp" : ".png";
+                        const fileName = `event-${event._id.toString()}${ext}`;
                         // Some browsers require a concrete content-type
                         const file = new File([blob], fileName, { type: blob.type || "image/png" });
 
@@ -207,7 +223,21 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
 
             <div className="sm:flex-col gap-4 sm:gap-4 overflow-x-auto sm:overflow-x-visible flex">
               {associatedClubs.map((club, index) => (
-                <div key={index} className="flex items-start gap-2 flex-shrink-0">
+                <div
+                  key={index}
+                  className={`flex items-start gap-2 flex-shrink-0 ${onClubClick ? "cursor-pointer hover:opacity-80" : ""}`}
+                  {...(onClubClick
+                    ? {
+                        role: "button",
+                        tabIndex: 0,
+                        title: `See ${club.name}`,
+                        onClick: () => onClubClick(club),
+                        onKeyDown: (e: React.KeyboardEvent) => {
+                          if (e.key === "Enter" || e.key === " ") onClubClick(club);
+                        },
+                      }
+                    : {})}
+                >
                   {club.logo ? (
                     <Image src={club.logo} className="rounded-lg" alt="Club Logo" width={36} height={36} />
                   ) : (
@@ -234,6 +264,8 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
               <TagBlock key={index} tag={tag} />
             ))}
           </div>
+
+          <EventSourceDetails event={event} />
         </div>
       </div>
     </div>

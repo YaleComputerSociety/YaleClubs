@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import EventCard from "./EventCard";
 import FeaturedEventCard from "./FeaturedEventCard";
 import { IEvent } from "@/lib/models/Event";
@@ -9,12 +9,13 @@ import Carousel from "./Carousel";
 interface EventCatalogProps {
   clubs: IClub[];
   upcomingEvents: IEvent[];
-  pastEvents: IEvent[];
   featuredEvents: IEvent[];
   isLoading: boolean;
   showFeatured: boolean;
   skeletonCount: number;
   isMobile: boolean;
+  /** Opens a club's info popup (handled by the page). */
+  onClubClick?: ((club: IClub) => void) | undefined;
 }
 
 const SkeletonCard = () => (
@@ -43,15 +44,35 @@ const SkeletonFeatured = () => (
 
 const Catalog = ({
   upcomingEvents,
-  pastEvents,
   featuredEvents,
   clubs,
   isLoading,
   showFeatured,
   skeletonCount,
   isMobile,
+  onClubClick,
 }: EventCatalogProps) => {
   const [selectedEvent, setSelectedEvent] = useState<IEvent | null>(null);
+
+  const clubsByName = useMemo(() => new Map(clubs.map((club) => [club.name, club])), [clubs]);
+  const openClub = useMemo(
+    () =>
+      onClubClick
+        ? (club: IClub) => {
+            setSelectedEvent(null);
+            onClubClick(club);
+          }
+        : undefined,
+    [onClubClick],
+  );
+  // The carousel renders one component type; give it the club lookups.
+  const FeaturedCard = useMemo(
+    () =>
+      function FeaturedCardWithClubs(props: { event: IEvent; onClick: () => void }) {
+        return <FeaturedEventCard {...props} clubsByName={clubsByName} onClubClick={openClub} />;
+      },
+    [clubsByName, openClub],
+  );
 
   const handleClickEvent = (event: IEvent) => setSelectedEvent(event);
   const handleCloseModal = () => setSelectedEvent(null);
@@ -73,14 +94,6 @@ const Catalog = ({
               ))}
             </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold mb-4">Past Events</h1>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {[...Array(skeletonCount)].map((_, i) => (
-                <SkeletonCard key={i} />
-              ))}
-            </div>
-          </div>
         </div>
       </div>
     );
@@ -92,14 +105,20 @@ const Catalog = ({
         {upcomingEvents.length > 0 ? (
           <>
             {showFeatured && !isMobile && (
-              <Carousel items={featuredEvents} ItemComponent={FeaturedEventCard} onItemClick={handleClickEvent} />
+              <Carousel items={featuredEvents} ItemComponent={FeaturedCard} onItemClick={handleClickEvent} />
             )}
 
             <div>
               <h1 className="text-2xl font-bold mb-4">Upcoming Events</h1>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {upcomingEvents.map((event) => (
-                  <EventCard key={event._id.toString()} event={event} onClick={() => handleClickEvent(event)} />
+                  <EventCard
+                    key={event._id.toString()}
+                    event={event}
+                    onClick={() => handleClickEvent(event)}
+                    clubsByName={clubsByName}
+                    onClubClick={openClub}
+                  />
                 ))}
               </div>
             </div>
@@ -115,23 +134,6 @@ const Catalog = ({
           </div>
         )}
 
-        {pastEvents.length > 0 ? (
-          <div className="opacity-60">
-            <h1 className="text-2xl font-bold mb-4">Past Events</h1>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {pastEvents.map((event) => (
-                <EventCard key={event._id.toString()} event={event} onClick={() => handleClickEvent(event)} />
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div>
-            <h1 className="text-2xl font-bold mb-4">Past Events</h1>
-
-            <div>No past events found.</div>
-          </div>
-        )}
-
         {selectedEvent && (
           <EventModal
             associatedClubLeaders={clubs
@@ -140,6 +142,7 @@ const Catalog = ({
             event={selectedEvent}
             onClose={handleCloseModal}
             associatedClubs={clubs.filter((club) => selectedEvent.clubs?.includes(club.name))}
+            onClubClick={openClub}
           />
         )}
       </div>
