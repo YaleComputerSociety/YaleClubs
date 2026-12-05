@@ -48,6 +48,9 @@
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
+.supporting-page .about-team + .about-team {
+  margin-top: 32px;
+}
 .about-page .about-team > .supporting-section-title {
   margin-bottom: 16px;
 }
@@ -72,7 +75,7 @@
 .supporting-page .team-card p {
   font-size: 12px;
   color: #6c727b;
-  margin: 3px 0 12px;
+  margin: 8px 0 0;
 }
 .supporting-page .team-card a {
   display: inline-flex;
@@ -89,7 +92,7 @@
   background: #f5f5f9;
 }
 .supporting-page .team-card img[alt="Member Headshot"] {
-  margin-top: 18px;
+  margin-top: 8px;
   border-radius: 6px;
 }
 .supporting-page .analytics-heading {

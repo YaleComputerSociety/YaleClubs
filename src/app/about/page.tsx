@@ -68,6 +68,7 @@ const teamMembers = [
     name: "Grady Yu",
     role: "Team Lead",
     headshot: "/assets/people/grady.jpg",
+    website: "https://gradyyu.dev/",
     linkedin: "https://www.linkedin.com/in/gradyyu/",
     github: "https://github.com/Ragyudy",
   },
