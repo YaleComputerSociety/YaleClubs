@@ -83,6 +83,82 @@ export function isLive(event: TimedEvent, now: Date = new Date()): boolean {
   return new Date(event.start).getTime() <= now.getTime() && !hasEnded(event, now);
 }
 
+/**
+ * An event spanning at least this many days is a series that meets in sessions (e.g. Aug 29 –
+ * Dec 19, 9:00 AM – 12:00 PM). Shorter multi-day events, like a weekend hackathon, run
+ * continuously from start to end.
+ */
+export const SERIES_MIN_DAYS = 7;
+
+/** True for an event long enough to be treated as a series of sessions. */
+export function isSeries(event: TimedEvent): boolean {
+  const start = new Date(event.start).getTime();
+  const end = event.end ? new Date(event.end).getTime() : NaN;
+  return Number.isFinite(end) && end - start >= SERIES_MIN_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** One session of a series. `live` is true while it is happening. */
+export type Session = { start: Date; end: Date; live: boolean };
+
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+
+/**
+ * Days of the week a series meets on, when its title says so: "Mondays", "every Saturday",
+ * "Tuesdays & Thursdays", "weekly on Friday". Returns null when the title names no day,
+ * meaning the series is treated as meeting every day. A bare "Sunday" ("Sunday Brunch")
+ * isn't enough; it has to be plural or follow "every"/"each"/"on".
+ */
+export function meetingDaysFromTitle(title: string | undefined): Set<number> | null {
+  if (!title) return null;
+  const days = new Set<number>();
+  const lower = title.toLowerCase();
+  WEEKDAYS.forEach((day, index) => {
+    const plural = new RegExp(`\\b${day}s\\b`);
+    const every = new RegExp(`\\b(every|each|on)\\s+${day}\\b`);
+    if (plural.test(lower) || every.test(lower)) days.add(index);
+  });
+  return days.size ? days : null;
+}
+
+/**
+ * For a series (an event spanning SERIES_MIN_DAYS or more, like "Aug 29, 9:00 AM –
+ * Dec 19, 12:00 PM"), the session happening now or the next one: each meeting day from the
+ * start's time of day to the end's time of day (past midnight if the end time is earlier).
+ * Meeting days come from the title when it names them, otherwise every day.
+ *
+ * Returns null when the event isn't a series, hasn't started yet, or has no sessions left;
+ * those show their normal dates.
+ */
+export function currentSession(
+  event: TimedEvent & { name?: string | undefined },
+  now: Date = new Date(),
+): Session | null {
+  const seriesStart = new Date(event.start);
+  const seriesEnd = event.end ? new Date(event.end) : null;
+  if (!seriesEnd || isNaN(seriesEnd.getTime()) || seriesEnd <= seriesStart) return null;
+  if (!isSeries(event)) return null; // a one-day or short multi-day event
+  if (now < seriesStart || now >= seriesEnd) return null;
+
+  const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
+  let length = minutesOf(seriesEnd) - minutesOf(seriesStart);
+  if (length <= 0) length += 24 * 60; // e.g. 7:00 PM – 1:00 AM
+  const meetingDays = meetingDaysFromTitle(event.name);
+
+  // Look from yesterday (a session that runs past midnight) through the next week.
+  for (let offset = -1; offset <= 7; offset++) {
+    const sessionStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    sessionStart.setHours(seriesStart.getHours(), seriesStart.getMinutes(), 0, 0);
+    const sessionEnd = new Date(sessionStart.getTime() + length * 60 * 1000);
+
+    if (sessionStart < seriesStart || sessionEnd > seriesEnd) continue;
+    if (meetingDays && !meetingDays.has(sessionStart.getDay())) continue;
+    if (sessionEnd <= now) continue;
+
+    return { start: sessionStart, end: sessionEnd, live: sessionStart <= now };
+  }
+  return null;
+}
+
 /** True once an event is over. Events that started but haven't ended (ongoing) are not. */
 export function hasEnded(event: TimedEvent, now: Date = new Date()): boolean {
   return eventEndTime(event) < now.getTime();
