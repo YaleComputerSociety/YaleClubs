@@ -3,13 +3,18 @@ import { TagBlock } from "./TagBlock";
 import EventLocation from "@/components/events/EventLocation";
 import EventCoverImage, { EVENT_BANNER_RATIO } from "@/components/events/EventCoverImage";
 import { formatEventDateRange } from "@/lib/utils";
+import { IClub } from "@/lib/models/Club";
+import EventClubNames from "@/components/events/EventClubNames";
 
 type EventCardProps = {
   event: IEvent;
   onClick: () => void;
+  /** Clubs by name, so a host club's name can open that club. */
+  clubsByName?: Map<string, IClub> | undefined;
+  onClubClick?: ((club: IClub) => void) | undefined;
 };
 
-const EventCard = ({ event, onClick }: EventCardProps) => {
+const EventCard = ({ event, onClick, clubsByName, onClubClick }: EventCardProps) => {
   return (
     <div onClick={onClick} className="flex flex-col cursor-pointer rounded-lg">
       <EventCoverImage
@@ -23,9 +28,12 @@ const EventCard = ({ event, onClick }: EventCardProps) => {
 
       <div className="flex flex-col gap-y-1">
         <div className="text-lg font-semibold line-clamp-1">{event.name}</div>
-        <div className="text-sm font-bold text-gray-600 line-clamp-1">
-          {event.clubs?.length ? event.clubs.join(" x ") : "No clubs listed"}
-        </div>
+        <EventClubNames
+          names={event.clubs}
+          clubsByName={clubsByName}
+          onClubClick={onClubClick}
+          className="text-sm font-bold text-gray-600 line-clamp-1"
+        />
 
         <div className="flex flex-col text-sm mb-2">
           <EventLocation event={event} className="truncate" />

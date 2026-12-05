@@ -18,9 +18,11 @@ type EventModalProps = {
   associatedClubLeaders: ClubLeader[];
   onClose: () => void;
   associatedClubs: IClub[];
+  /** Opens a host club's info. */
+  onClubClick?: ((club: IClub) => void) | undefined;
 };
 
-const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: EventModalProps) => {
+const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs, onClubClick }: EventModalProps) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const [canEdit, setCanEdit] = useState(false);
   const { isLoggedIn, user } = useAuth();
@@ -221,7 +223,21 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
 
             <div className="sm:flex-col gap-4 sm:gap-4 overflow-x-auto sm:overflow-x-visible flex">
               {associatedClubs.map((club, index) => (
-                <div key={index} className="flex items-start gap-2 flex-shrink-0">
+                <div
+                  key={index}
+                  className={`flex items-start gap-2 flex-shrink-0 ${onClubClick ? "cursor-pointer hover:opacity-80" : ""}`}
+                  {...(onClubClick
+                    ? {
+                        role: "button",
+                        tabIndex: 0,
+                        title: `See ${club.name}`,
+                        onClick: () => onClubClick(club),
+                        onKeyDown: (e: React.KeyboardEvent) => {
+                          if (e.key === "Enter" || e.key === " ") onClubClick(club);
+                        },
+                      }
+                    : {})}
+                >
                   {club.logo ? (
                     <Image src={club.logo} className="rounded-lg" alt="Club Logo" width={36} height={36} />
                   ) : (

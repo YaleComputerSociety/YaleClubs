@@ -17,6 +17,7 @@ import { IEvent } from "@/lib/models/Event";
 import { hasEnded, pickFeaturedEvents } from "@/lib/eventFilters";
 import { IClub } from "@/lib/models/Club";
 import CreateEventButton from "@/components/events/update/CreateEventButton";
+import ClubModal from "@/components/catalog/ClubModal";
 
 const useSkeletonCount = () => {
   const [skeletonCount, setSkeletonCount] = useState(8);
@@ -49,12 +50,32 @@ const useSkeletonCount = () => {
 export default function EventsPage() {
   const [events, setEvents] = useState<IEvent[]>([]);
   const [clubs, setClubs] = useState<IClub[]>([]);
+  // Every club, not just Yale College ones, so any host club's name can open its info.
+  const [allClubs, setAllClubs] = useState<IClub[]>([]);
+  const [selectedClub, setSelectedClub] = useState<IClub | null>(null);
+  const [followedClubs, setFollowedClubs] = useState<string[]>([]);
+  // Clubs followed when the page loaded, so a club's follower count updates correctly.
+  const [initialFollowedClubs, setInitialFollowedClubs] = useState<string[]>([]);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   const [currentUpcomingEvents, setCurrentUpcomingEvents] = useState<IEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [featuredEvents, setFeaturedEvents] = useState<IEvent[]>([]);
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
+  const netid = user?.netid;
+
+  // Which clubs the user follows, for the Follow button in a club's popup.
+  useEffect(() => {
+    if (!netid) return;
+    axios
+      .get("/api/users", { params: { netid } })
+      .then((response) => {
+        const followed: string[] = response.data?.user?.followedClubs ?? [];
+        setFollowedClubs(followed);
+        setInitialFollowedClubs(followed);
+      })
+      .catch((error) => console.error("Error fetching followed clubs:", error));
+  }, [netid]);
   const pathname = usePathname();
   const skeletonCount = useSkeletonCount();
 
@@ -100,6 +121,7 @@ export default function EventsPage() {
 
         setEvents(upcoming);
         setClubs(yaleCollegeClubs);
+        setAllClubs(clubsResponse.data);
         setCurrentUpcomingEvents(upcoming);
         // Three at random from events in the next 30 days.
         setFeaturedEvents(pickFeaturedEvents(upcoming, now));
@@ -179,7 +201,8 @@ export default function EventsPage() {
 
             <div className="w-full">
               <Catalog
-                clubs={clubs}
+                clubs={allClubs}
+                onClubClick={setSelectedClub}
                 featuredEvents={featuredEvents}
                 upcomingEvents={currentUpcomingEvents}
                 isLoading={isInitialLoading}
@@ -187,6 +210,15 @@ export default function EventsPage() {
                 skeletonCount={skeletonCount}
                 isMobile={isMobile}
               />
+              {selectedClub && (
+                <ClubModal
+                  club={selectedClub}
+                  onClose={() => setSelectedClub(null)}
+                  followedClubs={followedClubs}
+                  setFollowedClubs={setFollowedClubs}
+                  initialFollowing={initialFollowedClubs.includes(selectedClub._id.toString())}
+                />
+              )}
             </div>
           </div>
         </div>

@@ -5,13 +5,17 @@ import { TagBlock } from "./TagBlock";
 import EventLocation from "@/components/events/EventLocation";
 import EventCoverImage from "@/components/events/EventCoverImage";
 import { formatEventDateRange } from "@/lib/utils";
+import { IClub } from "@/lib/models/Club";
+import EventClubNames from "@/components/events/EventClubNames";
 
 type FeaturedEventCardProps = {
   event: IEvent;
   onClick: () => void;
+  clubsByName?: Map<string, IClub> | undefined;
+  onClubClick?: ((club: IClub) => void) | undefined;
 };
 
-const FeaturedEventCard = ({ event, onClick }: FeaturedEventCardProps) => {
+const FeaturedEventCard = ({ event, onClick, clubsByName, onClubClick }: FeaturedEventCardProps) => {
   return (
     <div className="relative w-full h-96 rounded-xl overflow-hidden cursor-pointer group" onClick={onClick}>
       <div className="absolute inset-0">
@@ -31,9 +35,13 @@ const FeaturedEventCard = ({ event, onClick }: FeaturedEventCardProps) => {
       <div className="absolute inset-0 p-6 flex flex-col justify-end">
         <div className="text-3xl font-bold text-white  line-clamp-2">{event.name}</div>
 
-        <div className="text-lg font-semibold text-gray-200 mline-clamp-1 mb-2">
-          {event.clubs?.length ? event.clubs.join(" x ") : "No clubs listed"}
-        </div>
+        <EventClubNames
+          names={event.clubs}
+          clubsByName={clubsByName}
+          onClubClick={onClubClick}
+          className="text-lg font-semibold text-gray-200 line-clamp-1 mb-2"
+          linkClassName="hover:underline hover:text-white"
+        />
 
         <div className="flex flex-col text-sm text-white mb-2">
           <EventLocation event={event} className="truncate" />
