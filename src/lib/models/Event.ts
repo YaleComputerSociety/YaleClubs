@@ -30,6 +30,16 @@ export enum EventSource {
   YaleConnect = "yaleconnect",
 }
 
+/**
+ * Whether an event is still on. Ended events stay in the database (for the history and the
+ * per-club monthly event limit) but are left off the Events page. The daily sync sets
+ * "ended" once an event's end time (or start, when it has no end) has passed.
+ */
+export enum EventStatus {
+  Active = "active",
+  Ended = "ended",
+}
+
 export interface IEventInput {
   name: string;
   description: string;
@@ -57,6 +67,9 @@ export interface IEvent extends Document {
   registrationLink?: string;
   flyer?: string;
   tags?: Tag[];
+
+  /** Missing on events created before this field existed, which counts as active. */
+  status?: EventStatus;
 
   // Fields for events imported from an external source (e.g. YaleConnect)
   source?: EventSource;
@@ -89,6 +102,7 @@ const eventSchema = new Schema<IEvent>(
     flyer: { type: String, required: false },
     tags: { type: [String], enum: Object.values(Tag), default: [] },
     createdBy: { type: String, required: true },
+    status: { type: String, enum: Object.values(EventStatus), default: EventStatus.Active },
     source: { type: String, enum: Object.values(EventSource), default: EventSource.YaleClubs },
     externalId: { type: String, required: false },
     end: { type: Date, required: false },
@@ -111,6 +125,9 @@ eventSchema.index(
   { source: 1, externalId: 1 },
   { unique: true, partialFilterExpression: { externalId: { $type: "string" } } },
 );
+
+// The Events page lists current events in start order.
+eventSchema.index({ status: 1, start: 1 });
 
 const Event = mongoose.models?.Event || mongoose.model<IEvent>("Event", eventSchema);
 export default Event;

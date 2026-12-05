@@ -9,7 +9,6 @@ import Carousel from "./Carousel";
 interface EventCatalogProps {
   clubs: IClub[];
   upcomingEvents: IEvent[];
-  pastEvents: IEvent[];
   featuredEvents: IEvent[];
   isLoading: boolean;
   showFeatured: boolean;
@@ -43,7 +42,6 @@ const SkeletonFeatured = () => (
 
 const Catalog = ({
   upcomingEvents,
-  pastEvents,
   featuredEvents,
   clubs,
   isLoading,
@@ -67,14 +65,6 @@ const Catalog = ({
           )}
           <div>
             <h1 className="text-2xl font-bold mb-4">Upcoming Events</h1>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {[...Array(skeletonCount)].map((_, i) => (
-                <SkeletonCard key={i} />
-              ))}
-            </div>
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold mb-4">Past Events</h1>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {[...Array(skeletonCount)].map((_, i) => (
                 <SkeletonCard key={i} />
@@ -112,23 +102,6 @@ const Catalog = ({
               <span className="text-purple-400">Create Event</span>
             </a>{" "}
             button!
-          </div>
-        )}
-
-        {pastEvents.length > 0 ? (
-          <div className="opacity-60">
-            <h1 className="text-2xl font-bold mb-4">Past Events</h1>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {pastEvents.map((event) => (
-                <EventCard key={event._id.toString()} event={event} onClick={() => handleClickEvent(event)} />
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div>
-            <h1 className="text-2xl font-bold mb-4">Past Events</h1>
-
-            <div>No past events found.</div>
           </div>
         )}
 

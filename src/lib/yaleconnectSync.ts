@@ -1,5 +1,5 @@
 import connectToDatabase from "@/lib/mongodb";
-import Event, { EventSource } from "@/lib/models/Event";
+import Event, { EventSource, EventStatus } from "@/lib/models/Event";
 import Club from "@/lib/models/Club";
 import {
   fetchYaleConnectRss,
@@ -11,7 +11,7 @@ import {
   YALECONNECT_RSS_URL,
   YALECONNECT_SYNC_USER,
 } from "@/lib/yaleconnect";
-import { hasEnded } from "@/lib/eventFilters";
+import { endedEventsQuery, hasEnded } from "@/lib/eventFilters";
 
 /** Events starting within this many days (and ongoing ones) get every field refreshed. */
 export const FULL_REFRESH_DAYS = 30;
@@ -41,6 +41,9 @@ export interface YaleConnectSyncResult {
   fullyChecked: number;
   /** Events further out: only FAR_EVENT_FIELDS (title, start) updated; new ones are added in full. */
   titleOnlyChecked: number;
+  /** Events marked "ended" this run (from YaleConnect and YaleClubs). They stay in the database. */
+  markedEnded: number;
+  /** YaleConnect events deleted because YaleConnect cancelled them or made them private. */
   removed: number;
   durationMs: number;
 }
@@ -53,7 +56,9 @@ export interface YaleConnectSyncResult {
  * - Events starting within FULL_REFRESH_DAYS (and ongoing ones) get every field refreshed.
  *   Existing events further out only have FAR_EVENT_FIELDS (the title) refreshed; new ones
  *   are added with all their fields, so every listed event appears on the page.
- * - Only events that are ongoing or upcoming are kept. Every run removes YaleConnect
+ * - Events that have ended (from either source) are marked status "ended" and kept in the
+ *   database; the Events page leaves them off. YaleConnect events that disappear from the feed
+ *   before ending were cancelled or made private, and are deleted. Every run removes YaleConnect
  *   events that have ended, and any that disappeared from the feed (cancelled,
  *   deleted or made private).
  * - Events created on YaleClubs itself are never touched.
@@ -127,7 +132,7 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
     if (mapped.start <= fullRefreshUntil) {
       // Within the window (or already ongoing): update every field.
       fullyChecked++;
-      const $set: Record<string, unknown> = { lastSyncedAt: now };
+      const $set: Record<string, unknown> = { lastSyncedAt: now, status: EventStatus.Active };
       const $unset: Record<string, ""> = {};
       for (const [key, value] of Object.entries(fields)) {
         if (value === undefined) $unset[key] = "";
@@ -148,7 +153,7 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
       // Further out: refresh only the main fields on existing events. A new event is
       // inserted with all its fields ($setOnInsert only applies when the event is created).
       titleOnlyChecked++;
-      const $set: Record<string, unknown> = { lastSyncedAt: now };
+      const $set: Record<string, unknown> = { lastSyncedAt: now, status: EventStatus.Active };
       const $setOnInsert: Record<string, unknown> = { createdBy: YALECONNECT_SYNC_USER };
       for (const [key, value] of Object.entries(fields)) {
         if (value === undefined) continue;
@@ -168,12 +173,19 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
 
   const writeResult = await Event.bulkWrite(operations, { ordered: false });
 
-  // Keep exactly the ongoing and upcoming events just written. This drops events that
-  // have ended since the last run and ones YaleConnect removed or made private.
-  // (The empty-feed guard above keeps a broken feed from emptying this list.)
+  // Mark every event that is over as ended, whichever source it came from. They stay in the
+  // database (history, and the per-club monthly limit) but leave the Events page.
+  const { modifiedCount: markedEnded } = await Event.updateMany(
+    { status: { $ne: EventStatus.Ended }, ...endedEventsQuery(now) },
+    { $set: { status: EventStatus.Ended } },
+  );
+
+  // A YaleConnect event that left the feed without ending was cancelled or made private:
+  // delete it. (The empty-feed guard above keeps a broken feed from emptying this list.)
   const { deletedCount } = await Event.deleteMany({
     source: EventSource.YaleConnect,
     externalId: { $nin: seenIds },
+    status: { $ne: EventStatus.Ended },
   });
 
   return {
@@ -188,6 +200,7 @@ export async function syncYaleConnectEvents(): Promise<YaleConnectSyncResult> {
     refreshed: writeResult.matchedCount ?? 0,
     fullyChecked,
     titleOnlyChecked,
+    markedEnded: markedEnded ?? 0,
     removed: deletedCount ?? 0,
     durationMs: Date.now() - startedAt,
   };

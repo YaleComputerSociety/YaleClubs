@@ -61,7 +61,6 @@ export default function EventsPage() {
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   const [currentUpcomingEvents, setCurrentUpcomingEvents] = useState<IEvent[]>([]);
-  const [currentPastEvents, setCurrentPastEvents] = useState<IEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [featuredEvents, setFeaturedEvents] = useState<IEvent[]>([]);
   const { isLoggedIn } = useAuth();
@@ -89,7 +88,8 @@ export default function EventsPage() {
         setIsInitialLoading(true);
         setError(null);
         const [eventsResponse, clubsResponse] = await Promise.all([
-          axios.get<IEvent[]>("/api/events/", {
+          // Only events that are still on: ended ones stay in the database but not on this page.
+          axios.get<IEvent[]>("/api/events/?current=true", {
             headers: {
               "Content-Type": "application/json",
             },
@@ -101,21 +101,15 @@ export default function EventsPage() {
           .filter((club) => club.school === "Yale College")
           .sort((a, b) => a.name.localeCompare(b.name));
 
-        setEvents(eventsResponse.data);
-        setClubs(yaleCollegeClubs);
-
-        // Split and sort events
+        // Drop anything that ended since the last sync marked it (the sync runs once a day).
         const now = new Date();
         const upcoming = eventsResponse.data
           .filter((event) => !hasEnded(event, now))
           .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
 
-        const past = eventsResponse.data
-          .filter((event) => hasEnded(event, now))
-          .sort((a, b) => new Date(b.start).getTime() - new Date(a.start).getTime());
-
+        setEvents(upcoming);
+        setClubs(yaleCollegeClubs);
         setCurrentUpcomingEvents(upcoming);
-        setCurrentPastEvents(past);
         setFeaturedEvents(getRandomThree(upcoming));
       } catch (error) {
         console.error("Error fetching data:", error);
@@ -186,7 +180,6 @@ export default function EventsPage() {
                 clubsForFilter={clubs}
                 events={events}
                 setCurrentUpcomingEvents={setCurrentUpcomingEvents}
-                setCurrentPastEvents={setCurrentPastEvents}
               />
             </div>
 
@@ -197,9 +190,8 @@ export default function EventsPage() {
                 clubs={clubs}
                 featuredEvents={featuredEvents}
                 upcomingEvents={currentUpcomingEvents}
-                pastEvents={currentPastEvents}
                 isLoading={isInitialLoading}
-                showFeatured={currentUpcomingEvents.length + currentPastEvents.length === events.length}
+                showFeatured={currentUpcomingEvents.length === events.length}
                 skeletonCount={skeletonCount}
                 isMobile={isMobile}
               />

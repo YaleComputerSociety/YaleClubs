@@ -93,14 +93,24 @@ Mapping decisions:
    - Starts later: only `FAR_EVENT_FIELDS` (`name` and `start`) is `$set`; every other field
      is `$setOnInsert`, so a new event is still added in full but an existing one keeps its
      other fields until it comes within 30 days, when it gets a full refresh.
-   `createdBy` is always `$setOnInsert`. The result reports `fullyChecked` and `titleOnlyChecked`.
-6. Delete every `source: yaleconnect` event whose `externalId` was not just written. Only
-   ongoing and upcoming events are kept: anything that has ended (its `end`, or `start` when
-   there is no valid end, is before now) is skipped in step 5 and removed here, along with events
-   YaleConnect cancelled, deleted or made private. If nothing current is left to write, the sync
-   throws instead of deleting.
+   `createdBy` is always `$setOnInsert`, and every written event gets `status: "active"` (so an
+   event moved to a later date comes back). The result reports `fullyChecked` and `titleOnlyChecked`.
+6. Mark ended events: one `updateMany` sets `status: "ended"` on every event, from either source,
+   that is over (`endedEventsQuery`: its `end`, or `start` when there is no valid end, is before
+   now). Ended events stay in the database (history, and the per-club monthly event limit on the
+   create page) but are left off the Events page. Reported as `markedEnded`.
+7. Delete `source: yaleconnect` events that left the feed without having ended: YaleConnect
+   cancelled, deleted or made private them. Reported as `removed`. If nothing current is left to
+   write, the sync throws before step 6, so a broken feed changes nothing.
 
 The sync is idempotent; running it twice in a row inserts and deletes nothing.
+
+### Event status
+
+- `status` is `"active"` (default) or `"ended"`. Documents from before the field existed have
+  none and count as active. Index `{ status: 1, start: 1 }`.
+- Editing an ended YaleClubs event to a later date sets it back to `"active"` (PUT /api/events).
+- The event page (`/Events/[id]`) still opens for ended events, so shared links keep working.
 
 ## Trigger and security
 
@@ -136,15 +146,17 @@ The sync is idempotent; running it twice in a row inserts and deletes nothing.
 All logic is in `src/lib/eventFilters.ts`; `SearchControlEvents` only holds state.
 
 - Pipeline: search (existing Trie) -> `filterEvents` (date window, source, where, type) ->
-  clubs / tags (existing) -> split upcoming / past -> `sortEvents` for each.
-- Upcoming means not yet ended (`hasEnded`), so ongoing events (started, not over) are listed
-  with upcoming ones. A date window matches when the event's start-to-end range overlaps it.
-  Past Events now only holds YaleClubs-created events, since ended YaleConnect events are removed.
+  clubs / tags (existing) -> drop ended -> `sortEvents`.
+- The page loads `GET /api/events?current=true` (`currentEventsQuery`: not marked ended and not
+  over yet). Without `?current=true` the API still returns every event, which the create/edit
+  page relies on. There is no Past Events section any more.
+- The page also drops events that end while it is open, or between daily syncs (`hasEnded`).
+  Ongoing events (started, not over) are listed with upcoming ones. A date window matches when
+  the event's start-to-end range overlaps it.
 - Within a control, several picks match any; across controls, all must match.
 - Date windows use the viewer's local time: today; this week through Sunday; this weekend
   Saturday to Sunday (on a Sunday, just today); next 31 days.
 - Events with no `source` count as YaleClubs (older documents).
-- For past events, "soonest" sorts newest first, matching the previous behaviour.
 
 ### URL state
 

@@ -26,15 +26,9 @@ interface SearchControlProps {
   clubsForFilter: IClub[];
   events: IEvent[];
   setCurrentUpcomingEvents: React.Dispatch<React.SetStateAction<IEvent[]>>;
-  setCurrentPastEvents: React.Dispatch<React.SetStateAction<IEvent[]>>;
 }
 
-const SearchControlEvent = ({
-  events,
-  clubsForFilter,
-  setCurrentUpcomingEvents,
-  setCurrentPastEvents,
-}: SearchControlProps) => {
+const SearchControlEvent = ({ events, clubsForFilter, setCurrentUpcomingEvents }: SearchControlProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
@@ -202,20 +196,14 @@ const SearchControlEvent = ({
         selectedTags.length > 0 ? selectedTags.some((tag) => event.tags?.includes(tag as Tag)) : true,
       );
 
-    // Split into upcoming (including ongoing) and past, then sort each
+    // Ended events aren't listed (including ones that ended while the page was open).
     const upcoming = sortEvents(
       filteredEvents.filter((event) => !hasEnded(event, now)),
       sort,
     );
-    const past = sortEvents(
-      filteredEvents.filter((event) => hasEnded(event, now)),
-      sort,
-      true,
-    );
 
     setResultCount(upcoming.length);
     setCurrentUpcomingEvents(upcoming);
-    setCurrentPastEvents(past);
     setIsSearching(false);
   }, [
     searchQuery,
@@ -227,7 +215,6 @@ const SearchControlEvent = ({
     selectedTypes,
     trie,
     setCurrentUpcomingEvents,
-    setCurrentPastEvents,
     events,
     clubsForFilter,
   ]);

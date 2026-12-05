@@ -59,6 +59,25 @@ export function eventEndTime(event: TimedEvent): number {
   return Number.isFinite(end) && end >= start ? end : start;
 }
 
+/**
+ * MongoDB filter for events that are over: the same rule as hasEnded. An event with no end,
+ * or an end before its start, is over once it has started.
+ */
+export function endedEventsQuery(now: Date = new Date()) {
+  return {
+    start: { $lt: now },
+    $or: [{ end: { $exists: false } }, { end: null }, { end: { $lt: now } }, { $expr: { $lt: ["$end", "$start"] } }],
+  };
+}
+
+/** MongoDB filter for events that are still on (not marked ended, and not over yet). */
+export function currentEventsQuery(now: Date = new Date()) {
+  return {
+    status: { $ne: "ended" },
+    $or: [{ start: { $gte: now } }, { $and: [{ end: { $gte: now } }, { $expr: { $gte: ["$end", "$start"] } }] }],
+  };
+}
+
 /** True once an event is over. Events that started but haven't ended (ongoing) are not. */
 export function hasEnded(event: TimedEvent, now: Date = new Date()): boolean {
   return eventEndTime(event) < now.getTime();

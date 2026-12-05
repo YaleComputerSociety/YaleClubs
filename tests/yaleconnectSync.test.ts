@@ -5,14 +5,20 @@ import { syncYaleConnectEvents } from "@/lib/yaleconnectSync";
 
 const bulkWrite = jest.fn();
 const deleteMany = jest.fn();
+const updateMany = jest.fn();
 
 jest.mock("@/lib/mongodb", () => ({ __esModule: true, default: jest.fn() }));
 jest.mock("@/lib/models/Event", () => ({
   __esModule: true,
   EventSource: { YaleClubs: "yaleclubs", YaleConnect: "yaleconnect" },
+  EventStatus: { Active: "active", Ended: "ended" },
   EventLocationType: { OnCampus: "On-Campus", OffCampus: "Off-Campus", Virtual: "Virtual" },
   Tag: {},
-  default: { bulkWrite: (...a: unknown[]) => bulkWrite(...a), deleteMany: (...a: unknown[]) => deleteMany(...a) },
+  default: {
+    bulkWrite: (...a: unknown[]) => bulkWrite(...a),
+    deleteMany: (...a: unknown[]) => deleteMany(...a),
+    updateMany: (...a: unknown[]) => updateMany(...a),
+  },
 }));
 jest.mock("@/lib/models/Club", () => ({
   __esModule: true,
@@ -47,6 +53,7 @@ describe("syncYaleConnectEvents", () => {
     delete process.env.YALECONNECT_COOKIE;
     bulkWrite.mockReset().mockResolvedValue({ upsertedCount: 1, matchedCount: 0 });
     deleteMany.mockReset().mockResolvedValue({ deletedCount: 3 });
+    updateMany.mockReset().mockResolvedValue({ modifiedCount: 5 });
   });
   afterEach(() => jest.useRealTimers());
 
@@ -68,12 +75,16 @@ describe("syncYaleConnectEvents", () => {
     expect(result.removed).toBe(3);
   });
 
-  it("removes every YaleConnect event that was not just written, ended or not", async () => {
+  it("deletes YaleConnect events that left the feed without having ended", async () => {
     mockFeed(feed(item("a", hoursFromNow(5)), item("old", hoursFromNow(-10), hoursFromNow(-9))));
 
     await syncYaleConnectEvents();
 
-    expect(deleteMany).toHaveBeenCalledWith({ source: "yaleconnect", externalId: { $nin: ["a"] } });
+    expect(deleteMany).toHaveBeenCalledWith({
+      source: "yaleconnect",
+      externalId: { $nin: ["a"] },
+      status: { $ne: "ended" },
+    });
   });
 
   it("never deletes when nothing current is left to keep", async () => {
@@ -120,7 +131,7 @@ describe("syncYaleConnectEvents", () => {
     it("only updates the title and start of events more than 30 days out", async () => {
       const result = await syncYaleConnectEvents();
       const update = opFor("far");
-      expect(Object.keys(update.$set).sort()).toEqual(["lastSyncedAt", "name", "start"]);
+      expect(Object.keys(update.$set).sort()).toEqual(["lastSyncedAt", "name", "start", "status"]);
       expect(update.$set.name).toBe("Event far");
       expect(update.$set.start).toEqual(hoursFromNow(24 * 45));
       expect(update.$unset).toBeUndefined();
@@ -139,6 +150,40 @@ describe("syncYaleConnectEvents", () => {
     it("keeps far-off events on the page (they are not deleted)", async () => {
       await syncYaleConnectEvents();
       expect(deleteMany.mock.calls[0][0].externalId.$nin).toEqual(["soon", "ongoing", "far"]);
+    });
+  });
+
+  describe("ended events", () => {
+    it("marks events that are over as ended instead of deleting them", async () => {
+      mockFeed(feed(item("a", hoursFromNow(5))));
+      const result = await syncYaleConnectEvents();
+
+      const [filter, update] = updateMany.mock.calls[0];
+      expect(update).toEqual({ $set: { status: "ended" } });
+      expect(filter.status).toEqual({ $ne: "ended" });
+      expect(filter.start).toEqual({ $lt: NOW }); // only events that have started
+      expect(filter.source).toBeUndefined(); // YaleClubs events too
+      expect(result.markedEnded).toBe(5);
+    });
+
+    it("marks ended before deleting, and only deletes events that hadn't ended", async () => {
+      mockFeed(feed(item("a", hoursFromNow(5))));
+      await syncYaleConnectEvents();
+
+      expect(updateMany.mock.invocationCallOrder[0]).toBeLessThan(deleteMany.mock.invocationCallOrder[0]);
+      expect(deleteMany.mock.calls[0][0].status).toEqual({ $ne: "ended" });
+    });
+
+    it("sets events it writes back to active (e.g. a moved event)", async () => {
+      mockFeed(feed(item("soon", hoursFromNow(5)), item("far", hoursFromNow(24 * 45))));
+      await syncYaleConnectEvents();
+      for (const op of bulkWrite.mock.calls[0][0]) expect(op.updateOne.update.$set.status).toBe("active");
+    });
+
+    it("changes nothing when the feed is broken", async () => {
+      mockFeed(feed());
+      await expect(syncYaleConnectEvents()).rejects.toThrow();
+      expect(updateMany).not.toHaveBeenCalled();
     });
   });
 });
