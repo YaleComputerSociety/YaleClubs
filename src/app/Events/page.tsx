@@ -15,8 +15,9 @@ import SearchPalette from "@/components/search/SearchPalette";
 import { useScrolledSearch } from "@/components/search/useScrolledSearch";
 import Catalog from "@/components/events/catalog/Catalog";
 import EventsResultsBar, { EventSort } from "@/components/events/catalog/EventsResultsBar";
+import EventFilters from "@/components/events/catalog/EventFilters";
 
-import { IEvent } from "@/lib/models/Event";
+import { IEvent, Tag } from "@/lib/models/Event";
 import { IClub } from "@/lib/models/Club";
 
 const useSkeletonCount = () => {
@@ -68,6 +69,7 @@ export default function EventsPage() {
   const [selectedEvent, setSelectedEvent] = useState<IEvent | null>(null);
   // Search and filters give upcoming events soonest first and past events latest first; A to Z re-sorts both.
   const [sort, setSort] = useState<EventSort>("soonest");
+  const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
   const [sortedUpcoming, sortedPast] = useMemo(() => {
     if (sort !== "alphabetical") return [currentUpcomingEvents, currentPastEvents];
     const byName = (a: IEvent, b: IEvent) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
@@ -192,6 +194,7 @@ export default function EventsPage() {
                 setSearchQuery={setSearchQuery}
                 searchRowRef={searchRowRef}
                 disableShortcut={!mainSearchVisible}
+                selectedTag={selectedTag}
                 onLucky={() => {
                   const now = Date.now();
                   const upcoming = events.filter((event) => new Date(event.start).getTime() >= now);
@@ -204,14 +207,6 @@ export default function EventsPage() {
             {error && <div className="w-full p-4 mb-4 text-red-700 bg-red-100 rounded-lg">{error}</div>}
 
             <div ref={resultsRef} className="w-full">
-              {!isInitialLoading && (
-                <EventsResultsBar
-                  shown={currentUpcomingEvents.length + currentPastEvents.length}
-                  total={events.length}
-                  sort={sort}
-                  setSort={setSort}
-                />
-              )}
               <Catalog
                 clubs={clubs}
                 featuredEvents={featuredEvents}
@@ -223,6 +218,17 @@ export default function EventsPage() {
                 isMobile={isMobile}
                 selectedEvent={selectedEvent}
                 setSelectedEvent={setSelectedEvent}
+                upcomingControls={
+                  <>
+                    <EventFilters selectedTag={selectedTag} setSelectedTag={setSelectedTag} />
+                    <EventsResultsBar
+                      shown={currentUpcomingEvents.length + currentPastEvents.length}
+                      total={events.length}
+                      sort={sort}
+                      setSort={setSort}
+                    />
+                  </>
+                }
               />
             </div>
           </div>

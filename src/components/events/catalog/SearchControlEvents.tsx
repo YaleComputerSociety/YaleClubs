@@ -1,16 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Compass, Sparkles, Utensils, type LucideIcon } from "lucide-react";
 import { IClub } from "@/lib/models/Club";
 import { IEvent, Tag } from "@/lib/models/Event";
 import Trie from "@/components/search/Trie";
 import SearchBar from "@/components/search/SearchBar";
-
-/** The filters under the search bar: All, or events with one tag. */
-const FILTERS: { tag: Tag | null; label: string; Icon: LucideIcon }[] = [
-  { tag: null, label: "All", Icon: Compass },
-  { tag: Tag.FreeFood, label: "Free Food", Icon: Utensils },
-  { tag: Tag.Showcase, label: "Showcase", Icon: Sparkles },
-];
 
 interface SearchControlProps {
   clubsForFilter: IClub[];
@@ -24,6 +16,8 @@ interface SearchControlProps {
   searchRowRef?: React.Ref<HTMLDivElement>;
   /** Leave ⌘K to another search (the page's palette once this bar is off screen). */
   disableShortcut?: boolean;
+  /** The tag filter, shown under "Upcoming Events" (null: all events). */
+  selectedTag: Tag | null;
   /** "I'm feeling lucky": open a random upcoming event. */
   onLucky: () => void;
 }
@@ -37,12 +31,12 @@ const SearchControlEvent = ({
   setSearchQuery: setControlledQuery,
   searchRowRef,
   disableShortcut = false,
+  selectedTag,
   onLucky,
 }: SearchControlProps) => {
   const [ownQuery, setOwnQuery] = useState("");
   const searchQuery = controlledQuery ?? ownQuery;
   const setSearchQuery = setControlledQuery ?? setOwnQuery;
-  const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
   const [trie, setTrie] = useState<Trie | null>(null);
   const [, setIsSearching] = useState(false);
 
@@ -135,20 +129,6 @@ const SearchControlEvent = ({
             I&apos;m feeling lucky
           </button>
         </div>
-      </div>
-      <div className="events-filters" role="group" aria-label="Filter events">
-        {FILTERS.map(({ tag, label, Icon }) => (
-          <button
-            key={label}
-            type="button"
-            className="events-filter"
-            aria-pressed={selectedTag === tag}
-            onClick={() => setSelectedTag(tag)}
-          >
-            <Icon size={14} aria-hidden="true" />
-            {label}
-          </button>
-        ))}
       </div>
     </div>
   );

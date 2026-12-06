@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import EventCard from "./EventCard";
 import FeaturedEventCard from "./FeaturedEventCard";
 import { IEvent } from "@/lib/models/Event";
@@ -18,6 +18,8 @@ interface EventCatalogProps {
   /** The open event, owned by the page so "I'm feeling lucky" can open one too. */
   selectedEvent: IEvent | null;
   setSelectedEvent: (event: IEvent | null) => void;
+  /** Shown under the "Upcoming Events" heading: the filters and the results count. */
+  upcomingControls?: ReactNode;
 }
 
 const BATCH_SIZE = 24;
@@ -80,6 +82,7 @@ const Catalog = ({
   isMobile,
   selectedEvent,
   setSelectedEvent,
+  upcomingControls,
 }: EventCatalogProps) => {
   const logoByClub = useMemo(() => new Map(clubs.map((club) => [club.name, club.logo])), [clubs]);
   const renderCard = (event: IEvent) => (
@@ -137,6 +140,7 @@ const Catalog = ({
 
             <div>
               <h2 className="events-section-title">Upcoming Events</h2>
+              {upcomingControls}
               <div className="events-grid">{upcoming.shown.map(renderCard)}</div>
               {!upcoming.done && <div ref={upcoming.sentinelRef} aria-hidden="true" />}
             </div>
@@ -144,6 +148,7 @@ const Catalog = ({
         ) : (
           <div>
             <h2 className="events-section-title">Upcoming Events</h2>
+            {upcomingControls}
             <p className="events-empty-message">No upcoming events found.</p>
           </div>
         )}
