@@ -6,7 +6,6 @@ import { useAuth } from "@/contexts/AuthContext";
 
 import BackToTop from "@/components/BackToTop";
 import { HeaderSlot } from "@/components/catalog/HeaderSlots";
-import SignInRequired from "@/components/SignInRequired";
 import "@/app/display.css";
 import "./events-top.css";
 import SearchControlEvent from "@/components/events/catalog/SearchControlEvents";
@@ -143,18 +142,10 @@ export default function EventsPage() {
       }
     };
 
-    // Events are only served to signed-in users; skip the request (and its 401) until then.
-    if (isLoggedIn) fetchData();
+    // Events are public. Fetch again after signing in or out: club leader emails (which decide who
+    // sees Delete) only come back to signed-in users.
+    fetchData();
   }, [isLoggedIn]);
-
-  if (!isLoggedIn) {
-    return (
-      <SignInRequired
-        title="Sign in to see events"
-        description="Discover and join events happening around campus. Events are only visible to Yale students."
-      />
-    );
-  }
 
   return (
     <>

@@ -56,18 +56,13 @@ const generateChangeLog = (
   return changes.join(", ");
 };
 
+// Events are public (they're imported from YaleConnect's public feed), so listing them needs no sign-in.
+// createdBy holds the poster's email and nothing on the site uses it, so it isn't sent.
 export async function GET(): Promise<NextResponse> {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token");
-
     await connectToDatabase();
 
-    if (!token) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
-
-    const events = await Event.find().sort({ start: 1 });
+    const events = await Event.find().select("-createdBy").sort({ start: 1 });
 
     return NextResponse.json(events, { status: 200 });
   } catch (error) {
