@@ -1,0 +1,207 @@
+.about-page .supporting-content {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  max-width: 1440px;
+  padding: 80px;
+  font-family: "Sen", var(--font);
+  color: #212023;
+}
+.about-page .about-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: none;
+  margin: 0;
+  text-align: left;
+}
+.about-page .supporting-title,
+.about-page .supporting-section-title {
+  font-family: "Neue Regrade", var(--font);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: #212023;
+}
+.about-page .supporting-title {
+  font-size: 64px;
+  line-height: 81px;
+}
+.about-page .about-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.about-page .about-wordmark img {
+  width: 64px;
+  height: auto;
+}
+.about-page .about-intro-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.about-page .about-overview,
+.about-page .about-benefits,
+.about-page .about-benefits > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.about-page .about-overview {
+  gap: 20px;
+}
+.about-page .about-benefits {
+  gap: 16px;
+}
+.about-page .about-benefits > div {
+  gap: 8px;
+}
+.about-page .about-description,
+.about-page .about-benefits,
+.about-page .about-thanks {
+  margin: 0;
+  font-size: 18px;
+  line-height: 22px;
+  color: #212023;
+}
+.about-page .about-benefits h2 {
+  padding: 0 10px;
+  background: #d1d1d1;
+  font: inherit;
+}
+.about-page .about-team,
+.about-page .about-team + .about-team {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.about-page .about-team > .supporting-section-title {
+  margin: 0 0 32px;
+  font-size: 40px;
+  line-height: 50px;
+}
+.about-page .team-grid {
+  grid-template-columns: repeat(4, minmax(0, 300px));
+  gap: 24px;
+  align-items: start;
+}
+.about-page .team-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.about-page .member-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.about-page .member-portrait {
+  width: 100%;
+  aspect-ratio: 300 / 377;
+  height: auto;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.about-page .member-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 8px 24px;
+  background: #f5f5f5;
+  border: 1px solid #e7e7e7;
+  border-radius: 8px;
+}
+.about-page .member-details h3 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 500;
+  color: #1a1a1a;
+}
+.about-page .member-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.about-page .member-role-row p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 500;
+  color: #a7a7a7;
+}
+.about-page .member-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.about-page .member-links a {
+  width: 14px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  color: #a7a7a7;
+}
+.about-page .member-links a:hover {
+  color: #6122fb;
+}
+.about-page .member-links a:focus-visible {
+  outline: 2px solid #6122fb;
+  outline-offset: 3px;
+}
+.about-page .about-thanks {
+  text-align: center;
+}
+@media (max-width: 1100px) {
+  .about-page .supporting-content {
+    padding: 48px 32px;
+  }
+  .about-page .team-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .about-page .member-details {
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 900px) {
+  .about-page .supporting-title {
+    font-size: 48px;
+    line-height: 1.25;
+  }
+  .about-page .about-wordmark img {
+    width: 48px;
+  }
+  .about-page .about-intro-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .about-page .team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .about-page .supporting-content {
+    padding: 32px 16px 48px;
+    gap: 40px;
+  }
+  .about-page .supporting-title {
+    font-size: 36px;
+  }
+  .about-page .about-wordmark img {
+    width: 36px;
+  }
+  .about-page .about-team > .supporting-section-title {
+    font-size: 32px;
+    line-height: 40px;
+    margin-bottom: 24px;
+  }
+  .about-page .team-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
