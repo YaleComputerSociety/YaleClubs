@@ -109,6 +109,14 @@ export default function DisplayHeader({ children }: { children?: React.ReactNode
                   >
                     Profile
                   </Link>
+                  <Link
+                    href="/my-apps"
+                    onClick={() => {
+                      if (profileMenuRef.current) profileMenuRef.current.open = false;
+                    }}
+                  >
+                    My Apps
+                  </Link>
                   <button
                     onClick={async () => {
                       if (profileMenuRef.current) profileMenuRef.current.open = false;

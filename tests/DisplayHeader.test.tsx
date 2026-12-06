@@ -31,6 +31,7 @@ it("offers Yalemoji creation inside the account menu when no avatar exists", () 
   mockYaleMoji.mockReturnValue({ avatar: null, showPrompt: true, hideAvatar: jest.fn() });
   render(<DisplayHeader />);
   fireEvent.click(screen.getByLabelText("Profile menu"));
+  expect(screen.getByRole("link", { name: "My Apps" })).toHaveAttribute("href", "/my-apps");
   expect(screen.getByRole("link", { name: "Make your Yalemoji" })).toHaveAttribute(
     "href",
     "https://yalemoji.com/create?ref=yaleclubs&mode=light",

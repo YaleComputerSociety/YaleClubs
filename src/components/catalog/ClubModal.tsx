@@ -25,6 +25,7 @@ import type { IEvent } from "@/lib/models/Event";
 import DisplayFooter from "./DisplayFooter";
 import { LabelList } from "./LabelList";
 import { useAuth } from "@/contexts/AuthContext";
+import ClubApplications from "./ClubApplications";
 
 type ClubModalProps = {
   club: IClub;
@@ -39,6 +40,7 @@ const ClubModal = ({ club, onClose, followedClubs, setFollowedClubs, initialFoll
   const isSm = useMediaQuery({ maxWidth: 639 });
   const [canEdit, setCanEdit] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { isLoggedIn, user } = useAuth();
 
   const isFollowing = followedClubs.includes(club._id.toString());
@@ -151,16 +153,22 @@ const ClubModal = ({ club, onClose, followedClubs, setFollowedClubs, initialFoll
       aria-labelledby="modal-title"
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (!isSubmitting) onClose();
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (!isSubmitting && event.target === event.currentTarget) onClose();
       }}
     >
       <div className="modal-inner" ref={modalRef}>
         <div className="modal-body">
           <div className="modal-toolbar">
-            <button className="icon-btn" onClick={onClose} aria-label="Back to all clubs" autoFocus>
+            <button
+              className="icon-btn"
+              onClick={onClose}
+              disabled={isSubmitting}
+              aria-label="Back to all clubs"
+              autoFocus
+            >
               <ArrowLeft size={18} />
             </button>
             <button
@@ -217,6 +225,7 @@ const ClubModal = ({ club, onClose, followedClubs, setFollowedClubs, initialFoll
                 <p>{club.description}</p>
                 <LabelList club={club} className="pills" />
               </div>
+              <ClubApplications clubId={club._id.toString()} onSubmittingChange={setIsSubmitting} />
               <section className="section plain">
                 <h3>Upcoming Events</h3>
                 {eventsState === "loading" ? (
