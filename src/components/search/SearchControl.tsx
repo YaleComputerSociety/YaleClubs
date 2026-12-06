@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import SearchBar from "./SearchBar";
+import BackToTop from "@/components/BackToTop";
 import DisplayHeader from "../catalog/DisplayHeader";
 import FilterModal from "./FilterModal";
 import { Affiliation, Category, IClub, School } from "@/lib/models/Club";
 import Trie from "./Trie";
 import Image from "next/image";
-import { ArrowUp, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { buildPreferenceScorer } from "@/lib/clubPreferences";
 
@@ -20,6 +21,7 @@ interface SearchControlProps {
 
   setIsLoading: React.Dispatch<React.SetStateAction<boolean>>;
   followedClubs: string[];
+  preferenceFollowedClubs: string[];
   setSelectedClub: React.Dispatch<React.SetStateAction<IClub | null>>;
 }
 
@@ -32,6 +34,7 @@ const SearchControl = ({
   setCurrentClubs,
   setIsLoading,
   followedClubs,
+  preferenceFollowedClubs,
   setSelectedClub,
 }: SearchControlProps) => {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -121,7 +124,6 @@ const SearchControl = ({
   const [searchKeyToClubName, setSearchKeyToClubName] = useState<Record<string, string[]>>({});
   const { isLoggedIn } = useAuth();
 
-  const [showBackToTop, setShowBackToTop] = useState(false);
   const filterToggleRef = useRef<HTMLButtonElement>(null);
   const activeCount =
     selectedSchools.length +
@@ -130,22 +132,9 @@ const SearchControl = ({
     selectedIntensity.length +
     selectedApplicationStatus.length +
     Number(showFollowedOnly);
-  useEffect(() => {
-    let previousY = window.scrollY;
-    let upwardDistance = 0;
-    const onScroll = () => {
-      const y = window.scrollY;
-      upwardDistance = y < previousY ? upwardDistance + previousY - y : 0;
-      if (y < 300 || y > previousY) setShowBackToTop(false);
-      else if (upwardDistance > 40) setShowBackToTop(true);
-      previousY = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
   const preferenceScores = useMemo(() => {
     if (!isLoggedIn) return null;
-    const followedIds = new Set(followedClubs);
+    const followedIds = new Set(preferenceFollowedClubs);
     const openedIds = new Set(openedClubIds);
     const scorer = buildPreferenceScorer(
       clubs.filter((club) => followedIds.has(club._id.toString())),
@@ -153,7 +142,7 @@ const SearchControl = ({
     );
     if (!scorer) return null;
     return new Map(clubs.map((club) => [club._id.toString(), scorer(club)]));
-  }, [clubs, followedClubs, openedClubIds, isLoggedIn]);
+  }, [clubs, preferenceFollowedClubs, openedClubIds, isLoggedIn]);
 
   // Initialize Trie with club names and aliases along with a mapping for lookups.
   useEffect(() => {
@@ -371,21 +360,7 @@ const SearchControl = ({
           </div>
           {children}
         </div>
-        {showBackToTop && (
-          <button
-            className="browse-back-to-top"
-            onClick={() => {
-              window.scrollTo({
-                top: 0,
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-              });
-              setShowBackToTop(false);
-            }}
-          >
-            <ArrowUp size={18} aria-hidden="true" />
-            Back to top
-          </button>
-        )}
+        <BackToTop />
       </div>
       <dialog
         ref={mobileDialogRef}

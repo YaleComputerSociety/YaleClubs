@@ -16,6 +16,30 @@ const clubs = [
 ] as unknown as IClub[];
 
 describe("recommendation integration", () => {
+  it("keeps ranks stable across follow changes until the preference snapshot refreshes", () => {
+    const setCurrentClubs = jest.fn();
+    const props = {
+      clubs,
+      resultCount: clubs.length,
+      children: null,
+      openedClubIds: [],
+      setCurrentClubs,
+      setIsPersonalized: jest.fn(),
+      setIsLoading: jest.fn(),
+      setSelectedClub: jest.fn(),
+    };
+    const snapshot = ["music"];
+    const { rerender } = render(
+      <SearchControl {...props} followedClubs={snapshot} preferenceFollowedClubs={snapshot} />,
+    );
+    const order = () => setCurrentClubs.mock.lastCall[0].map((club: IClub) => club.name);
+    expect(order()).toEqual(["Music", "Sport"]);
+    rerender(<SearchControl {...props} followedClubs={["sport"]} preferenceFollowedClubs={snapshot} />);
+    expect(order()).toEqual(["Music", "Sport"]);
+    rerender(<SearchControl {...props} followedClubs={["sport"]} preferenceFollowedClubs={["sport"]} />);
+    expect(order()).toEqual(["Sport", "Music"]);
+  });
+
   it("ranks by combined follows and opens and marks personalized results", async () => {
     const setCurrentClubs = jest.fn();
     const setIsPersonalized = jest.fn();
@@ -25,6 +49,7 @@ describe("recommendation integration", () => {
         resultCount={clubs.length}
         children={null}
         followedClubs={["music"]}
+        preferenceFollowedClubs={["music"]}
         openedClubIds={["sport", "sport"]}
         setCurrentClubs={setCurrentClubs}
         setIsPersonalized={setIsPersonalized}
@@ -46,6 +71,7 @@ describe("recommendation integration", () => {
         resultCount={clubs.length}
         children={null}
         followedClubs={[]}
+        preferenceFollowedClubs={[]}
         openedClubIds={[]}
         setCurrentClubs={setCurrentClubs}
         setIsPersonalized={setIsPersonalized}

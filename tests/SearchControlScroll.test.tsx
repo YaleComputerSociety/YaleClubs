@@ -39,6 +39,7 @@ describe("browse filter scroll position", () => {
         setCurrentClubs={jest.fn()}
         setIsLoading={jest.fn()}
         followedClubs={[]}
+        preferenceFollowedClubs={[]}
         setSelectedClub={jest.fn()}
       >
         <div className="club-grid">
@@ -89,6 +90,7 @@ describe("browse filter scroll position", () => {
           setCurrentClubs={jest.fn()}
           setIsLoading={jest.fn()}
           followedClubs={[]}
+          preferenceFollowedClubs={[]}
           setSelectedClub={jest.fn()}
         >
           <div className="club-grid">
