@@ -4,14 +4,16 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Calendar, Compass, UserCircle } from "lucide-react";
+import { Calendar, Compass, Info, UserCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { casSignInHref } from "@/lib/devLogin";
 import { yalemojiBackgroundStyle } from "@/lib/yalemojiCache";
 import YaleMojiIdentity from "@/components/yalemoji/YaleMojiIdentity";
 import { useYaleMoji } from "@/components/yalemoji/useYaleMoji";
+import { HeaderSlotTarget } from "./HeaderSlots";
 
-export default function DisplayHeader({ children }: { children?: React.ReactNode }) {
+/** The site header, rendered once by the root layout. Pages add controls through <HeaderSlot>. */
+export default function DisplayHeader() {
   const { isLoggedIn, logout, user } = useAuth();
   const { avatar, showPrompt, hideAvatar } = useYaleMoji(isLoggedIn ? user?.netid : undefined);
   const pathname = usePathname();
@@ -44,6 +46,7 @@ export default function DisplayHeader({ children }: { children?: React.ReactNode
             <Link className="nav-logo" href="/" aria-label="YaleClubs home">
               <Image className="nav-brand-mark" src="/assets/logo.svg" alt="" width={22} height={23} unoptimized />
             </Link>
+            <HeaderSlotTarget name="nav" />
             <Link
               className={`nav-link ${pathname === "/" ? "active" : ""}`}
               href="/"
@@ -61,6 +64,15 @@ export default function DisplayHeader({ children }: { children?: React.ReactNode
             >
               <Calendar size={16} />
               <span className="nav-label">Events</span>
+            </Link>
+            {/* Mobile tab row only; desktop keeps About on the right. */}
+            <Link
+              className={`nav-link mobile-tab ${pathname === "/about" ? "active" : ""}`}
+              href="/about"
+              aria-current={pathname === "/about" ? "page" : undefined}
+            >
+              <Info size={16} />
+              <span className="nav-label">About</span>
             </Link>
           </nav>
           <nav className="nav-right" aria-label="Account">
@@ -80,7 +92,7 @@ export default function DisplayHeader({ children }: { children?: React.ReactNode
             >
               About
             </Link>
-            {children}
+            <HeaderSlotTarget name="actions" />
             {isLoggedIn ? (
               <details className="profile-menu" ref={profileMenuRef}>
                 <summary className="icon-btn" aria-label="Profile menu">

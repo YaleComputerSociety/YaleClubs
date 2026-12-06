@@ -4,17 +4,32 @@ import { Search, X } from "lucide-react";
 interface SearchBarProps {
   searchQuery: string;
   collapsible?: boolean;
+  /** Hide the collapsed header toggle (e.g. while the in-page search is on screen). Stays visible while open. */
+  concealed?: boolean;
+  /** Ignore ⌘K / Ctrl+K, so another search can take the shortcut. */
+  disableShortcut?: boolean;
+  placeholder?: string;
+  label?: string;
   setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
 }
 
-const SearchBar = ({ searchQuery, setSearchQuery, collapsible = false }: SearchBarProps) => {
+const SearchBar = ({
+  searchQuery,
+  setSearchQuery,
+  collapsible = false,
+  concealed = false,
+  disableShortcut = false,
+  placeholder = "Find your community",
+  label = "Search communities",
+}: SearchBarProps) => {
   const [expanded, setExpanded] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    if (disableShortcut) return;
     const focusSearch = (event: KeyboardEvent) => {
       const isMobile = window.innerWidth <= 700;
-      if (collapsible !== isMobile) return;
+      if (collapsible && !isMobile) return;
       if (
         (event.metaKey || event.ctrlKey) &&
         event.key.toLowerCase() === "k" &&
@@ -28,9 +43,15 @@ const SearchBar = ({ searchQuery, setSearchQuery, collapsible = false }: SearchB
     };
     document.addEventListener("keydown", focusSearch);
     return () => document.removeEventListener("keydown", focusSearch);
-  }, [collapsible]);
+  }, [collapsible, disableShortcut]);
   return (
-    <div className={collapsible ? `header-search ${expanded ? "expanded" : ""}` : "desktop-search"}>
+    <div
+      className={
+        collapsible
+          ? `header-search ${expanded ? "expanded" : ""} ${concealed && !expanded ? "concealed" : ""}`
+          : "desktop-search"
+      }
+    >
       {collapsible && (
         <button
           ref={toggleRef}
@@ -61,8 +82,8 @@ const SearchBar = ({ searchQuery, setSearchQuery, collapsible = false }: SearchB
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search Communities"
-            aria-label="Search communities"
+            placeholder={placeholder}
+            aria-label={label}
             autoComplete="off"
           />
         </span>

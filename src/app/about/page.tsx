@@ -1,36 +1,56 @@
-import Header from "@/components/catalog/DisplayHeader";
 import "@/app/display.css";
 import "@/app/supporting-pages.css";
 import React from "react";
+import Image from "next/image";
+import "./about.css";
 import MemberCard from "@/components/about/MemberCard";
 
 const AboutPage: React.FC = () => {
   return (
     <div className="club-display supporting-page about-page">
-      <Header />
       <main className="supporting-content">
         <div className="about-intro">
-          <h1 className="supporting-title">Welcome to Yale Clubs 🎓</h1>
-          <p className="about-description">
-            YaleClubs provides a streamlined platform to explore student organizations at Yale University. Whether you
-            are a first-year seeking your niche or looking for activities to balance academics, YaleClubs connects you
-            to student reviews, organization descriptions, and club details—all in one place.
-          </p>
-          <p className="about-description">
-            YaleClubs is a project of the{" "}
-            <a
-              href={"https://yalecomputersociety.org/"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="supporting-link"
-            >
-              Yale Computer Society
-            </a>
-          </p>
+          <h1 className="supporting-title">
+            Welcome to{" "}
+            <span className="about-wordmark">
+              <Image src="/assets/logo.svg" alt="" width={64} height={66} />
+              YaleClubs
+            </span>
+          </h1>
+          <div className="about-intro-columns">
+            <div className="about-overview">
+              <p className="about-description">
+                YaleClubs provides a streamlined platform to explore student organizations at Yale University. Whether
+                you are a first-year seeking your niche or looking for activities to balance academics, YaleClubs
+                connects you to student reviews, organization descriptions, and club details—all in one place.
+              </p>
+              <p className="about-description">
+                YaleClubs is a project of the{" "}
+                <a
+                  href={"https://yalecomputersociety.org/"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="supporting-link"
+                >
+                  Yale Computer Society
+                </a>
+              </p>
+            </div>
+            <div className="about-benefits">
+              <div>
+                <h2>Why use Yale Clubs as a Club Member?</h2>
+                <p>Discover organizations, read student reviews, and follow clubs that interest you.</p>
+              </div>
+              <div>
+                <h2>Why use Yale Clubs as a Club Leader?</h2>
+                <p>Share your club’s activities and help students find your community.</p>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="about-team">
-          <h2 className="supporting-section-title">Meet the Team</h2>
+          <h2 className="supporting-section-title">Our Team</h2>
           <div className="team-grid">
             {teamMembers.map((member) => (
               <div key={member.name} className="team-card">
@@ -41,7 +61,7 @@ const AboutPage: React.FC = () => {
         </div>
 
         <div className="about-team">
-          <h2 className="supporting-section-title">Alumni</h2>
+          <h2 className="supporting-section-title">YaleClubs Alumni</h2>
           <div className="team-grid">
             {previousTeamMembers.map((member) => (
               <div key={member.name} className="team-card">
@@ -50,6 +70,7 @@ const AboutPage: React.FC = () => {
             ))}
           </div>
         </div>
+        <p className="about-thanks">Thank you for visiting YaleClubs!</p>
       </main>
     </div>
   );
