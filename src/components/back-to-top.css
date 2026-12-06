@@ -1,0 +1,15 @@
+.browse-back-to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: white;
+  border: 1px solid #e4e6ea;
+  box-shadow: 0 3px 12px #0002;
+  z-index: 30;
+  font-size: 14px;
+}

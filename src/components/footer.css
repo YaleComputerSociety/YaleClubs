@@ -1,0 +1,190 @@
+@font-face {
+  font-family: "Sen";
+  src: url("/fonts/Sen-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.site-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.site-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.site-content > .min-h-screen,
+.site-content > .supporting-page,
+.site-content > .discover-page {
+  flex: 1;
+  min-height: 0;
+}
+
+.global-footer {
+  min-height: var(--browse-footer-min-height, 0px);
+  flex-shrink: 0;
+  background: #fff;
+  border-top: 1px solid #babcbf;
+  font-family: "Sen", system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 14px;
+  color: #4d4e51;
+  overflow: hidden;
+}
+.global-footer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 26px clamp(16px, 5.5vw, 80px);
+}
+
+/* Brand + link columns */
+.global-footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding-block: 17px;
+}
+.global-footer-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.global-footer-brand-link {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.global-footer-brand-link img {
+  width: 40px;
+  height: 40px;
+}
+.global-footer-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 280px;
+}
+.global-footer-tagline {
+  margin: 0;
+  font-family: "Neue Regrade", "Lexend", system-ui, sans-serif;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 30px;
+  color: #000;
+}
+.global-footer-credit {
+  margin: 0;
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.global-footer-links {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 32px;
+}
+.global-footer-link-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 68px;
+}
+.global-footer-link-group h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 19px;
+  color: #1b1451;
+}
+.global-footer-link-group ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.global-footer a {
+  color: inherit;
+}
+.global-footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.global-footer-credit a {
+  color: #382b92;
+}
+.global-footer a:focus-visible {
+  outline: 2px solid #8aa8d8;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+/* Copyright, wordmark */
+.global-footer-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.global-footer-copyright {
+  margin: 0;
+}
+.global-footer-wordmark {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .global-footer-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .global-footer-links {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 24px 32px;
+  }
+}
+
+/* Keep the divider full width while the footer content fits beside Discover filters. */
+@media (min-width: 701px) {
+  .site-shell:has(.discover-page .browse-layout.filters-visible) > .global-footer {
+    padding-left: 304px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .site-shell:has(.discover-page .browse-layout.filters-visible) > .global-footer {
+    padding-left: 284px;
+  }
+  .site-shell:has(.discover-page .browse-layout.filters-visible) .global-footer-inner {
+    padding-inline: 20px;
+  }
+  .site-shell:has(.discover-page .browse-layout.filters-visible) .global-footer-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .site-shell:has(.discover-page .browse-layout.filters-visible) .global-footer-links {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+@media (min-width: 1600px) {
+  .site-shell:has(.discover-page .browse-layout.filters-visible) > .global-footer {
+    padding-left: 332px;
+  }
+}

@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useEffect, useState, Suspense } from "react";
+import React, { useCallback, useEffect, useState, Suspense } from "react";
 import { dbDateToFrontendDate, objectToFormData } from "@/lib/utils";
 
 import { IEvent, IEventInput, Tag } from "@/lib/models/Event";
-import Header from "@/components/Header";
+import SignInRequired from "@/components/SignInRequired";
+import "@/app/display.css";
+import "@/app/supporting-pages.css";
 import AddFlyerSection from "@/components/events/update/AddFlyerSection";
 import axios from "axios";
-import Footer from "@/components/Footer";
 import Filter from "@/components/Filter";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSearchParams } from "next/navigation";
@@ -46,6 +47,14 @@ const CreateUpdateEventPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
+  // An event has one hosting club: picking a club replaces the current one.
+  const selectHostClub: React.Dispatch<React.SetStateAction<string[]>> = useCallback((update) => {
+    setSelectedClubs((current) => {
+      const next = typeof update === "function" ? update(current) : update;
+      const added = next.filter((club) => !current.includes(club));
+      return added.length ? added.slice(-1) : next;
+    });
+  }, []);
 
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const { isLoggedIn, user } = useAuth();
@@ -285,17 +294,28 @@ const CreateUpdateEventPage = () => {
     handleChange("tags", selectedTags);
   }, [selectedTags, handleChange]);
 
+  // Editing needs a Yale sign-in; show the sign-in screen instead of a spinner that never resolves.
+  if (!isLoggedIn) {
+    return (
+      <SignInRequired
+        title="Sign in to manage events"
+        description="Club leaders can create and edit events after signing in."
+      />
+    );
+  }
+
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center mt-10">
-        <div className="w-8 h-8 border-4 border-gray-500 border-t-transparent rounded-full animate-spin"></div>
+      <div className="club-display supporting-page info-page">
+        <main className="supporting-content status-content" aria-busy="true">
+          <div className="status-spinner" role="status" aria-label="Loading" />
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
+    <div className="club-display flex flex-col min-h-screen">
       <main className="flex-grow flex py-6 justify-center mt-12 px-4 sm:px-6 lg:px-8">
         <div className="bg-gray-100 rounded-lg shadow-md p-8 w-full max-w-6xl h-full">
           <div className="flex items-center justify-between px-0 mb-4 mt">
@@ -337,9 +357,9 @@ const CreateUpdateEventPage = () => {
                 <div className="text-red-600 m-0">*</div>
                 <Filter
                   selectedItems={selectedClubs}
-                  setSelectedItems={setSelectedClubs}
+                  setSelectedItems={selectHostClub}
                   allItems={availeHostClubs}
-                  label="Hosting club(s)"
+                  label="Hosting club"
                 />
                 {validationErrors.clubs && <p className="text-red-500">{validationErrors.clubs}</p>}
               </div>
@@ -432,7 +452,6 @@ const CreateUpdateEventPage = () => {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 };

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import SearchBar from "@/components/search/SearchBar";
+import React, { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
+import { useRouter } from "next/navigation";
 import Filter from "@/components/Filter";
 import { IClub } from "@/lib/models/Club";
 import { IEvent } from "@/lib/models/Event";
@@ -11,6 +12,13 @@ interface SearchControlProps {
   events: IEvent[];
   setCurrentUpcomingEvents: React.Dispatch<React.SetStateAction<IEvent[]>>;
   setCurrentPastEvents: React.Dispatch<React.SetStateAction<IEvent[]>>;
+  /** Controlled query, so the page can share it with the header search. Uncontrolled when omitted. */
+  searchQuery?: string;
+  setSearchQuery?: React.Dispatch<React.SetStateAction<string>>;
+  /** Receives the search row so the page can tell when it scrolls under the header. */
+  searchRowRef?: React.Ref<HTMLDivElement>;
+  /** Leave ⌘K to another search (the page's palette once this bar is off screen). */
+  disableShortcut?: boolean;
 }
 
 const SearchControlEvent = ({
@@ -18,8 +26,31 @@ const SearchControlEvent = ({
   clubsForFilter,
   setCurrentUpcomingEvents,
   setCurrentPastEvents,
+  searchQuery: controlledQuery,
+  setSearchQuery: setControlledQuery,
+  searchRowRef,
+  disableShortcut = false,
 }: SearchControlProps) => {
-  const [searchQuery, setSearchQuery] = useState("");
+  const router = useRouter();
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (disableShortcut) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "k" &&
+        !document.querySelector("dialog[open]")
+      ) {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [disableShortcut]);
+  const [ownQuery, setOwnQuery] = useState("");
+  const searchQuery = controlledQuery ?? ownQuery;
+  const setSearchQuery = setControlledQuery ?? setOwnQuery;
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
   const [trie, setTrie] = useState<Trie | null>(null);
@@ -138,8 +169,35 @@ const SearchControlEvent = ({
   ]);
 
   return (
-    <div className="search-control w-full flex flex-col sm:flex-row flex-wrap gap-2 items-center pb-4">
-      <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+    <div className="events-search-controls">
+      <div ref={searchRowRef} className="events-search-row">
+        <label className="events-search-field">
+          <span className="events-search-icon">
+            <Search size={16} aria-hidden="true" />
+          </span>
+          <input
+            ref={searchRef}
+            type="search"
+            placeholder="Search Events"
+            aria-label="Search events"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+          />
+          <kbd>⌘ + K</kbd>
+        </label>
+        <button
+          className="events-lucky"
+          disabled={events.length === 0}
+          onClick={() => {
+            const upcoming = events.filter((event) => new Date(event.start).getTime() >= Date.now());
+            const candidates = upcoming.length ? upcoming : events;
+            if (candidates.length)
+              router.push(`/Events/${candidates[Math.floor(Math.random() * candidates.length)]._id.toString()}`);
+          }}
+        >
+          I’m feeling lucky
+        </button>
+      </div>
       <div className="flex flex-wrap gap-2 sm:flex-row sm:gap-4 justify-start">
         <Filter
           selectedItems={selectedClubs}

@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
-import { casSignInHref } from "@/lib/devLogin";
 
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import BackToTop from "@/components/BackToTop";
+import { HeaderSlot } from "@/components/catalog/HeaderSlots";
+import SignInRequired from "@/components/SignInRequired";
+import "@/app/display.css";
+import "./events-top.css";
 import SearchControlEvent from "@/components/events/catalog/SearchControlEvents";
+import SearchBar from "@/components/search/SearchBar";
+import SearchPalette from "@/components/search/SearchPalette";
+import { useScrolledSearch } from "@/components/search/useScrolledSearch";
 import Catalog from "@/components/events/catalog/Catalog";
-
-import { MdLockOutline } from "react-icons/md";
 
 import { IEvent } from "@/lib/models/Event";
 import { IClub } from "@/lib/models/Club";
@@ -64,8 +66,15 @@ export default function EventsPage() {
   const [error, setError] = useState<string | null>(null);
   const [featuredEvents, setFeaturedEvents] = useState<IEvent[]>([]);
   const { isLoggedIn } = useAuth();
-  const pathname = usePathname();
   const skeletonCount = useSkeletonCount();
+
+  // Shared with the header search (mobile) and ⌘K palette (desktop) once the in-page search scrolls away.
+  const [searchQuery, setSearchQuery] = useState("");
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const { searchRowRef, mainSearchVisible, setOverlayQuery, paletteOpen, setPaletteOpen } = useScrolledSearch({
+    setQuery: setSearchQuery,
+    getResults: useCallback(() => resultsRef.current, []),
+  });
 
   const [isMobile, setIsMobile] = useState(false);
 
@@ -124,74 +133,70 @@ export default function EventsPage() {
       }
     };
 
-    fetchData();
-  }, []);
+    // Events are only served to signed-in users; skip the request (and its 401) until then.
+    if (isLoggedIn) fetchData();
+  }, [isLoggedIn]);
 
   if (!isLoggedIn) {
     return (
-      <div className="min-h-screen">
-        {/* <Header /> */}
-        <main className="flex flex-col items-center justify-center min-h-[calc(100vh-8rem)] px-4">
-          <div className="w-full max-w-md p-8 space-y-6 bg-white rounded-lg shadow-lg">
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="p-3 bg-violet-100 rounded-full">
-                <MdLockOutline className="w-8 h-8 text-violet-600" />
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900">Welcome to YaleClubs Events</h1>
-              <p className="text-lg text-gray-600">Discover and join exciting events happening around our campus</p>
-            </div>
-            <div className="p-4 rounded-md text-center">
-              <p className="text-gray-700">
-                Please{" "}
-                <a
-                  href={casSignInHref(pathname)}
-                  className="inline-flex items-center font-semibold text-violet-600 hover:text-violet-500 transition-colors"
-                >
-                  log in
-                  <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                  </svg>
-                </a>{" "}
-                to view and participate in events
-              </p>
-            </div>
-          </div>
-        </main>
-        <Footer />
-      </div>
+      <SignInRequired
+        title="Sign in to see events"
+        description="Discover and join events happening around campus. Events are only visible to Yale students."
+      />
     );
   }
 
   return (
     <>
-      <main className="flex flex-col min-h-screen">
-        <Header />
+      <main className="flex flex-col min-h-screen bg-white">
+        <HeaderSlot name="actions">
+          <SearchBar
+            collapsible
+            concealed={mainSearchVisible}
+            disableShortcut={mainSearchVisible}
+            searchQuery={searchQuery}
+            setSearchQuery={setOverlayQuery}
+            placeholder="Search Events"
+            label="Search events"
+          />
+        </HeaderSlot>
+        <SearchPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          query={searchQuery}
+          onQueryChange={setOverlayQuery}
+          placeholder="Search Events"
+          label="Search events"
+        />
         <div className="flex-grow">
           <div className="flex flex-col w-full px-5 md:px-20">
-            <div className="mt-20 md:mt-24"></div>
-
-            <div className="flex flex-col md:flex-row items-center justify-between w-full gap-4 md:gap-0">
-              <div className="flex-1 text-center md:text-left w-full">
-                <h1 className="text-3xl font-bold text-black">Discover Events</h1>
-                <h2 className="text-xl mb-0 md:mb-4">Finding Upcoming Campus Events has Never Been Easier.</h2>
+            <section className="events-top" aria-label="Find events">
+              <div className="events-intro">
+                <div className="events-intro-copy">
+                  <h1>Events</h1>
+                </div>
+                <div className="events-create">
+                  <CreateEventButton />
+                </div>
               </div>
-              <div className="flex items-center mb-4 md:mb-0">
-                <CreateEventButton />
-              </div>
-            </div>
 
-            <div className="flex flex-col md:flex-row lg:flex-row items-center justify-between mb-0 md:mb-6">
-              <SearchControlEvent
-                clubsForFilter={clubs}
-                events={events}
-                setCurrentUpcomingEvents={setCurrentUpcomingEvents}
-                setCurrentPastEvents={setCurrentPastEvents}
-              />
-            </div>
+              <div className="flex flex-col md:flex-row lg:flex-row items-center justify-between mb-0 md:mb-6">
+                <SearchControlEvent
+                  clubsForFilter={clubs}
+                  events={events}
+                  setCurrentUpcomingEvents={setCurrentUpcomingEvents}
+                  setCurrentPastEvents={setCurrentPastEvents}
+                  searchQuery={searchQuery}
+                  setSearchQuery={setSearchQuery}
+                  searchRowRef={searchRowRef}
+                  disableShortcut={!mainSearchVisible}
+                />
+              </div>
+            </section>
 
             {error && <div className="w-full p-4 mb-4 text-red-700 bg-red-100 rounded-lg">{error}</div>}
 
-            <div className="w-full">
+            <div ref={resultsRef} className="w-full">
               <Catalog
                 clubs={clubs}
                 featuredEvents={featuredEvents}
@@ -205,7 +210,7 @@ export default function EventsPage() {
             </div>
           </div>
         </div>
-        <Footer />
+        <BackToTop />
       </main>
     </>
   );

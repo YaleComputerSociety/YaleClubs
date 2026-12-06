@@ -2,20 +2,52 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
-import Header from "../components/Header";
-import Footer from "../components/Footer";
+import { Dropdown, DropdownTrigger, DropdownMenu, DropdownItem } from "@heroui/react";
+import { Check } from "lucide-react";
 import Catalog from "../components/catalog/Catalog";
 import { IClub } from "@/lib/models/Club";
 import SearchControl from "@/components/search/SearchControl";
 import { useAuth } from "@/contexts/AuthContext";
-import Link from "next/link";
+import "./display.css";
+
+const SORT_STORAGE_KEY = "yaleclubs-club-sort";
+type SortMode = "recommended" | "alphabetical" | "followers";
+
+function isSortMode(value: unknown): value is SortMode {
+  return value === "recommended" || value === "alphabetical" || value === "followers";
+}
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
   const [clubs, setClubs] = useState<IClub[]>([]);
 
+  const [sortMode, setSortMode] = useState<SortMode>("alphabetical");
+  useEffect(() => {
+    try {
+      const savedSort = localStorage.getItem(SORT_STORAGE_KEY);
+      if (isSortMode(savedSort)) setSortMode(savedSort);
+    } catch {
+      // Keep the default when browser storage is unavailable.
+    }
+  }, []);
+
+  const changeSort = (value: unknown) => {
+    if (!isSortMode(value)) return;
+    if (value === "recommended" && sortMode !== "recommended") {
+      setPreferenceFollowedClubs([...followedClubs]);
+    }
+    setSortMode(value);
+    try {
+      localStorage.setItem(SORT_STORAGE_KEY, value);
+    } catch {
+      // Sorting still works when the browser blocks persistent storage.
+    }
+  };
+  const [openedClubIds, setOpenedClubIds] = useState<string[]>([]);
+  const [isPersonalized, setIsPersonalized] = useState(false);
   const [currentClubs, setCurrentClubs] = useState<IClub[]>([]);
   const [followedClubs, setFollowedClubs] = useState<string[]>([]);
+  const [preferenceFollowedClubs, setPreferenceFollowedClubs] = useState<string[]>([]);
   const [selectedClub, setSelectedClub] = useState<IClub | null>(null);
   const { user } = useAuth();
   const netid = user?.netid;
@@ -36,6 +68,10 @@ export default function Home() {
   }, [setFollowedClubs, setClubs, setIsLoading]);
 
   useEffect(() => {
+    let cancelled = false;
+    setFollowedClubs([]);
+    setPreferenceFollowedClubs([]);
+    if (!netid) return;
     const fetchUser = async () => {
       try {
         // get /users&netid
@@ -43,7 +79,9 @@ export default function Home() {
           params: { netid: netid },
         });
 
+        if (cancelled) return;
         setFollowedClubs(response.data.user.followedClubs);
+        setPreferenceFollowedClubs(response.data.user.followedClubs);
       } catch (error) {
         if (axios.isAxiosError(error) && error.response?.status === 500) {
           console.error("Server error:", error);
@@ -52,46 +90,121 @@ export default function Home() {
     };
 
     fetchUser();
+    return () => {
+      cancelled = true;
+    };
   }, [netid]);
 
+  useEffect(() => {
+    setOpenedClubIds([]);
+    if (!netid) return;
+    const controller = new AbortController();
+    fetch("/api/analytics/recommendation-opens", { signal: controller.signal })
+      .then((response) =>
+        response.ok ? response.json() : Promise.reject(new Error("Could not load recommendation opens")),
+      )
+      .then((data) => setOpenedClubIds(data.clubIds))
+      .catch((error) => {
+        if (error.name !== "AbortError") console.error(error);
+      });
+    return () => controller.abort();
+  }, [netid]);
+
+  const displayedClubs = [...currentClubs];
+  if (sortMode !== "recommended") {
+    displayedClubs.sort((a, b) => {
+      if (sortMode === "followers") {
+        const difference = (b.followers ?? 0) - (a.followers ?? 0);
+        if (difference !== 0) return difference;
+      }
+      return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+    });
+  }
+
   return (
-    <main className=" flex flex-col min-h-screen">
+    <main className="club-display discover-page flex flex-col min-h-screen">
       <div className="flex-grow">
-        <Header />
-        <div className="flex flex-col w-full px-5 md:px-20">
-          <div className="mt-20 md:mt-24"></div>
-          <div className="flex flex-col md:flex-row justify-between items-start w-full mt-4 space-y-3 md:space-y-0 md:space-x-12 mb-4">
-            <div className="flex flex-col">
-              <h1 className="text-3xl font-bold text-black">Browse Clubs</h1>
-              <h2 className="text-xl">Finding Clubs has Never Been Easier.</h2>
-            </div>
-            <Link
-              href="/Events"
-              className="relative w-full md:w-auto px-4 py-4  text-lg font-bold text-white bg-gradient-to-r from-clubPurple to-clubTaro transition duration-300 hover:scale-105"
-            >
-              Check out our events page!
-            </Link>
-          </div>
-        </div>
         <SearchControl
           clubs={clubs}
+          resultCount={currentClubs.length}
+          openedClubIds={openedClubIds}
+          setIsPersonalized={setIsPersonalized}
           setCurrentClubs={setCurrentClubs}
           setIsLoading={setIsLoading}
           followedClubs={followedClubs}
+          preferenceFollowedClubs={preferenceFollowedClubs}
           setSelectedClub={setSelectedClub}
-        />
-        <div className="flex flex-col w-full px-5 md:px-20">
-          <Catalog
-            clubs={currentClubs}
-            isLoading={isLoading}
-            followedClubs={followedClubs}
-            setFollowedClubs={setFollowedClubs}
-            selectedClub={selectedClub}
-            setSelectedClub={setSelectedClub}
-          />
-        </div>
+        >
+          <div className="display-catalog">
+            <div className="meta-row">
+              <span>
+                Showing {currentClubs.length} of {clubs.length} clubs
+              </span>
+              <div className="sort">
+                <Dropdown placement="bottom-end" classNames={{ content: "club-sort-popover" }}>
+                  <DropdownTrigger>
+                    <button
+                      className="club-sort-trigger"
+                      aria-label={`Sort by: ${sortMode === "alphabetical" ? "A to Z" : sortMode === "followers" ? "Followers" : "Recommended"}`}
+                    >
+                      <span>
+                        Sort:{" "}
+                        {sortMode === "alphabetical"
+                          ? "A to Z"
+                          : sortMode === "followers"
+                            ? "Followers"
+                            : "Recommended"}
+                      </span>
+                      <span className="club-sort-arrow" aria-hidden="true">
+                        ↓
+                      </span>
+                    </button>
+                  </DropdownTrigger>
+                  <DropdownMenu
+                    aria-label="Sort clubs"
+                    selectionMode="single"
+                    disallowEmptySelection
+                    selectedKeys={new Set([sortMode])}
+                    onAction={changeSort}
+                    className="club-sort-menu"
+                    itemClasses={{ base: "club-sort-option", title: "club-sort-option-title" }}
+                    hideSelectedIcon
+                  >
+                    {[
+                      { key: "recommended", label: "Recommended" },
+                      { key: "alphabetical", label: "A to Z" },
+                      { key: "followers", label: "Followers" },
+                    ].map((option) => (
+                      <DropdownItem
+                        key={option.key}
+                        textValue={option.label}
+                        endContent={
+                          <Check
+                            size={15}
+                            aria-hidden="true"
+                            style={{ visibility: sortMode === option.key ? "visible" : "hidden" }}
+                          />
+                        }
+                      >
+                        {option.label}
+                      </DropdownItem>
+                    ))}
+                  </DropdownMenu>
+                </Dropdown>
+              </div>
+            </div>
+            <Catalog
+              clubs={displayedClubs}
+              isPersonalized={isPersonalized && sortMode === "recommended"}
+              isLoading={isLoading}
+              followedClubs={followedClubs}
+              setFollowedClubs={setFollowedClubs}
+              selectedClub={selectedClub}
+              setSelectedClub={setSelectedClub}
+            />
+          </div>
+        </SearchControl>
       </div>
-      <Footer />
     </main>
   );
 }

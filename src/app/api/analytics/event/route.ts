@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { getAuthenticatedNetId } from "@/lib/serverUtils";
 import connectToDatabase from "@/lib/mongodb";
 import { ClubAnalyticsEvent } from "@/lib/models/ClubAnalyticsEvent";
 import mongoose from "mongoose";
 
-const ALLOWED_EVENT_TYPES = ["modal_view"];
+const ALLOWED_EVENT_TYPES = ["modal_view", "recommendation_open"];
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,10 +12,7 @@ export async function POST(request: NextRequest) {
     const { clubId, eventType } = body;
 
     if (!clubId || typeof clubId !== "string" || !eventType || typeof eventType !== "string") {
-      return NextResponse.json(
-        { error: "clubId and eventType are required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "clubId and eventType are required" }, { status: 400 });
     }
 
     if (!ALLOWED_EVENT_TYPES.includes(eventType)) {
@@ -29,8 +26,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid clubId" }, { status: 400 });
     }
 
-    const cookieStore = await cookies();
-    const userId = cookieStore.get("auth_netid")?.value ?? null;
+    const userId = await getAuthenticatedNetId();
 
     await connectToDatabase();
 
@@ -38,7 +34,7 @@ export async function POST(request: NextRequest) {
       clubId: new mongoose.Types.ObjectId(clubId),
       eventType,
       userId: userId || undefined,
-      timestamp: new Date(),
+      ...(eventType === "modal_view" ? { timestamp: new Date() } : {}),
     });
 
     return NextResponse.json({ success: true });

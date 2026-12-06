@@ -1,110 +1,109 @@
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import "@/app/display.css";
+import "@/app/supporting-pages.css";
 
 export default function PrivacyPage() {
   return (
-    <>
-      <Header />
-      <div className="pt-10 sm:pt-20 bg-primary_lightest dark:bg-transparent">
-        <div className="flex flex-col justify-center mx-auto max-w-7xl px-5 sm:px-20">
-          <h2 className="text-xl sm:text-4xl">Privacy Policy</h2>
-          <p className="text-sm sm:text-md">Last Updated: January 23, 2024</p>
-          <br></br>
+    <div className="club-display supporting-page info-page">
+      <main className="supporting-content">
+        <header className="info-intro">
+          <h1 className="info-title">Privacy Policy</h1>
+          <p className="info-lede">Last Updated: January 23, 2024</p>
+        </header>
 
+        <div className="policy">
           <section>
-            <h3 className="text-md sm:text-lg underline">Introduction</h3>
-            <p className="text-sm sm:text-md">
+            <h2>Introduction</h2>
+            <p>
               Yale Clubs is an app designed for the Yale community to display information about upcoming campus events.
               To provide this service, we collect and use limited data as described below.
             </p>
           </section>
-          <br></br>
 
           <section>
-            <h3 className="text-md sm:text-lg underline">Data We Collect</h3>
-            <ul className="list-disc list-inside text-sm sm:text-md">
-              <li className="pl-10">
+            <h2>Data We Collect</h2>
+            <ul>
+              <li>
                 <strong>Yale CAS Sign-In:</strong> Used for account creation and login, providing us with your name and
                 email address.
               </li>
-              <li className="pl-10">
-                <a className="font-bold text-blue-500" href="https://yalies.io/apidocs">
-                  Yalies API:
+              <li>
+                <a className="supporting-link" href="https://yalies.io/apidocs" target="_blank" rel="noreferrer">
+                  <strong>Yalies API:</strong>
                 </a>{" "}
                 We fetch your email detect which clubs you are in leadership positions of.
               </li>
-              <li className="pl-10">
+              <li>
                 <strong>Cookies:</strong> Used for login and session management.
               </li>
-              <li className="pl-10">
+              <li>
                 <strong>Analytics:</strong> Google Analytics collects anonymized browsing behavior to improve the app.
               </li>
             </ul>
           </section>
-          <br></br>
 
           <section>
-            <h3 className="text-md sm:text-lg underline">Data Sharing</h3>
-            <p className="text-sm sm:text-md">We do not share your personal data with third parties except:</p>
-            <ul className="list-disc list-inside text-sm sm:text-md">
-              <li className="pl-10">To comply with legal requirements.</li>
-              <li className="pl-10">For internal use, such as assigning users to teams within the app.</li>
-              <li className="pl-10">As required by Google Analytics for anonymized data collection.</li>
+            <h2>Data Sharing</h2>
+            <p>We do not share your personal data with third parties except:</p>
+            <ul>
+              <li>To comply with legal requirements.</li>
+              <li>For internal use, such as assigning users to teams within the app.</li>
+              <li>As required by Google Analytics for anonymized data collection.</li>
             </ul>
           </section>
-          <br></br>
 
           <section>
-            <h3 className="text-md sm:text-lg underline">Your Rights</h3>
-            <p className="text-sm sm:text-md">
+            <h2>Your Rights</h2>
+            <p>
               We do not persist any information associated with your account. There is no data to delete as everything
               is session based.
             </p>
           </section>
-          <br></br>
 
           <section>
-            <h3 className="text-md sm:text-lg underline">Cookies and Analytics</h3>
-            <p className="text-sm sm:text-md">
+            <h2>Cookies and Analytics</h2>
+            <p>
               Cookies help manage sessions, and Google Analytics helps us improve the app by analyzing anonymous usage
               data. For more details, visit{" "}
-              <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer" className="text-blue-600">
+              <a
+                className="supporting-link"
+                href="https://policies.google.com/privacy"
+                target="_blank"
+                rel="noreferrer"
+              >
                 Google’s Privacy Policy
               </a>
               .
             </p>
           </section>
-          <br></br>
 
           <section>
-            <h3 className="text-md sm:text-lg underline">Contact Us</h3>
-            <p className="text-sm sm:text-md">
+            <h2>Contact Us</h2>
+            <p>
               If you have questions about this Privacy Policy, contact us at{" "}
-              <a href="mailto:yalecomputersociety@gmail.com">yalecomputersociety@gmail.com</a>.
+              <a className="supporting-link" href="mailto:yalecomputersociety@gmail.com">
+                yalecomputersociety@gmail.com
+              </a>
+              .
             </p>
           </section>
-          <br></br>
 
           <section>
-            <h3 className="text-md sm:text-lg underline">Limited Use Agreement</h3>
-            <p className="text-sm sm:text-md">
+            <h2>Limited Use Agreement</h2>
+            <p>
               This app complies with the{" "}
               <a
+                className="supporting-link"
                 href="https://developers.google.com/terms/api-services-user-data-policy"
                 target="_blank"
                 rel="noreferrer"
-                className="text-blue-600"
               >
                 Google API Services User Data Policy
               </a>
               , including Limited Use requirements.
             </p>
           </section>
-          <br></br>
-          <br></br>
         </div>
-      </div>
-      <Footer />
-    </>
+      </main>
+    </div>
   );
 }

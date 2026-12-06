@@ -32,14 +32,16 @@ const FollowButton: React.FC<FollowButtonProps> = ({
         : [...followedClubs, clubId];
       setFollowedClubs(updatedClubs);
 
-      await fetch("/api/follow", {
+      const response = await fetch("/api/follow", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ clubId, isFollowing: !isFollowing }),
       });
+      if (!response.ok) throw new Error("Follow request failed");
     } catch (error) {
+      setFollowedClubs(followedClubs);
       console.error("Error toggling follow status:", error);
     }
   };
@@ -47,6 +49,7 @@ const FollowButton: React.FC<FollowButtonProps> = ({
   return (
     <button
       onClick={toggleStar}
+      aria-pressed={isFollowing}
       className={`${className} py-1 rounded-lg text-md focus:outline-none transition-transform duration-200 hover:scale-105 ${isFollowing ? "bg-[#eee] text-black font-normal" : "text-white bg-clubPurple font-semibold"}`}
     >
       {isFollowing ? "Following" : "+ Follow"}

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Globe, Github, Linkedin } from "lucide-react";
 
 interface MemberCardProps {
   member: Member;
@@ -19,34 +20,46 @@ const MemberCard = ({ member }: MemberCardProps) => {
   }
 
   return (
-    <div>
-      <h3 className="text-xl font-semibold text-gray-800">{member.name}</h3>
-      <p className="text-gray-600">{member.role}</p>
-      {member.website && (
-        <a href={member.website} target="_blank" rel="noopener noreferrer">
-          <Image src="/assets/website-icon.png" alt="Website" width={16} height={16} className="inline-block" />
-        </a>
-      )}
-      {member.linkedin && (
-        <a href={member.linkedin} target="_blank" rel="noopener noreferrer">
-          <Image src="/assets/linkedin-icon.png" alt="linkedIn" width={25} height={25} className="inline-block" />
-        </a>
-      )}
-      {member.github && (
-        <a href={member.github} target="_blank" rel="noopener noreferrer">
-          <Image src="/assets/github-icon.png" alt="GitHub" width={16} height={16} className="inline-block" />
-        </a>
-      )}
+    <article className="member-card">
       {member.headshot && (
         <Image
           src={member.headshot}
-          alt="Member Headshot"
-          className="mt-5 aspect-square w-full object-cover"
-          width={500}
-          height={500}
+          alt={`${member.name} headshot`}
+          className="member-portrait"
+          width={300}
+          height={377}
+          sizes="(max-width: 600px) calc(100vw - 32px), (max-width: 1100px) 45vw, 300px"
         />
       )}
-    </div>
+      <div className="member-details">
+        <h3>{member.name}</h3>
+        <div className="member-role-row">
+          <p>{member.role}</p>
+          <div className="member-links">
+            {member.website && (
+              <a href={member.website} target="_blank" rel="noopener noreferrer" aria-label={`${member.name} website`}>
+                <Globe size={14} aria-hidden="true" />
+              </a>
+            )}
+            {member.github && (
+              <a href={member.github} target="_blank" rel="noopener noreferrer" aria-label={`${member.name} GitHub`}>
+                <Github size={14} aria-hidden="true" />
+              </a>
+            )}
+            {member.linkedin && (
+              <a
+                href={member.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${member.name} LinkedIn`}
+              >
+                <Linkedin size={14} aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </article>
   );
 };
 
