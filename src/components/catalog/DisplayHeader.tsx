@@ -95,20 +95,22 @@ export default function DisplayHeader() {
             <HeaderSlotTarget name="actions" />
             {isLoggedIn ? (
               <details className="profile-menu" ref={profileMenuRef}>
-                <summary className="icon-btn" aria-label="Profile menu">
+                <summary className="icon-btn profile-avatar-button" aria-label="Profile menu">
                   {avatar ? (
-                    <Image
-                      src={avatar.png_url}
-                      alt="Your Yalemoji"
-                      width={24}
-                      height={24}
-                      unoptimized
-                      className="h-6 w-6 rounded object-contain"
-                      style={yalemojiBackgroundStyle(avatar.background_url, 24)}
-                      onError={hideAvatar}
-                    />
+                    // The Yalemoji's colored square, with the face zoomed in to fill it (the face image has
+                    // empty space around it).
+                    <span className="profile-avatar" style={yalemojiBackgroundStyle(avatar.background_url, 32)}>
+                      <Image
+                        src={avatar.png_url}
+                        alt="Your Yalemoji"
+                        width={32}
+                        height={32}
+                        unoptimized
+                        onError={hideAvatar}
+                      />
+                    </span>
                   ) : (
-                    <UserCircle size={24} />
+                    <UserCircle className="profile-avatar" />
                   )}
                 </summary>
                 <div className="profile-menu-items">

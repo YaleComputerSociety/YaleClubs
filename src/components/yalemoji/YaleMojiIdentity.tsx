@@ -35,7 +35,7 @@ export default function YaleMojiIdentity({ variant, avatar, showPrompt, onError 
   const frame =
     variant === "profile"
       ? "relative mt-6 flex h-40 w-40 items-center justify-center overflow-hidden rounded-2xl bg-clubBlurple"
-      : "relative mb-2 flex min-h-[108px] w-[220px] flex-col items-center justify-center overflow-hidden rounded-lg bg-clubBlurple px-4 py-2 text-white";
+      : "relative flex min-h-[108px] w-[220px] flex-col items-center justify-center overflow-hidden bg-clubBlurple px-4 py-2 text-white";
 
   return (
     <div className={frame} style={avatar ? yalemojiBackgroundStyle(avatar.background_url, size) : undefined}>
