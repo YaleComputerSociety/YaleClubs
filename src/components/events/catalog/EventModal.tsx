@@ -158,7 +158,12 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
                   </ul>
                   <div className="event-actions">
                     {event.registrationLink && (
-                      <Link className="event-action event-action-primary" href={event.registrationLink}>
+                      <Link
+                        className="event-action event-action-primary"
+                        href={event.registrationLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         <ExternalLink size={14} />
                         Register for Event
                       </Link>
