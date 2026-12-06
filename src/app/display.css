@@ -1059,7 +1059,7 @@
   z-index: 60;
 }
 .club-display .club-dialog {
-  position: relative;
+  position: fixed;
   width: min(1120px, calc(100vw - 2rem));
   height: min(90dvh, 1000px);
   border-radius: 16px;
