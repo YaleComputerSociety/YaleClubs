@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
-import { Affiliation, Category, Intensity, School, RecruitmentStatus, IClub } from "@/lib/models/Club";
+import { Affiliation, Category, School, RecruitmentStatus, IClub } from "@/lib/models/Club";
 import "./FilterSidebar.css";
 
 type Props = {
@@ -13,9 +13,6 @@ type Props = {
 
   selectedAffiliations: string[];
   setSelectedAffiliations: React.Dispatch<React.SetStateAction<string[]>>;
-
-  selectedIntensity: string[];
-  setSelectedIntensity: React.Dispatch<React.SetStateAction<string[]>>;
 
   selectedApplicationStatus: string[];
   setSelectedApplicationStatus: React.Dispatch<React.SetStateAction<string[]>>;
@@ -93,8 +90,6 @@ const FilterModal = ({
   setSelectedSchools,
   selectedAffiliations,
   setSelectedAffiliations,
-  selectedIntensity,
-  setSelectedIntensity,
   selectedApplicationStatus,
   setSelectedApplicationStatus,
   selectedCategories,
@@ -115,7 +110,6 @@ const FilterModal = ({
   const clearAll = () => {
     setSelectedSchools([]);
     setSelectedAffiliations([]);
-    setSelectedIntensity([]);
     setSelectedApplicationStatus([]);
     setSelectedCategories([]);
     setShowFollowedOnly(false);
@@ -161,12 +155,6 @@ const FilterModal = ({
           .sort()}
         selected={selectedApplicationStatus}
         setSelected={setSelectedApplicationStatus}
-      />
-      <FilterGroup
-        title="Intensity"
-        options={Object.values(Intensity)}
-        selected={selectedIntensity}
-        setSelected={setSelectedIntensity}
       />
       <FilterGroup
         title="Affiliations"

@@ -162,7 +162,6 @@ const SearchControl = ({
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSchools, setSelectedSchools] = useState<string[]>([School.COLLEGE]);
   const [selectedAffiliations, setSelectedAffiliations] = useState<string[]>([]);
-  const [selectedIntensity, setSelectedIntensity] = useState<string[]>([]);
   const [selectedApplicationStatus, setSelectedApplicationStatus] = useState<string[]>([]);
   const [trie, setTrie] = useState<Trie | null>(null);
   const [showFollowedOnly, setShowFollowedOnly] = useState(false);
@@ -174,7 +173,6 @@ const SearchControl = ({
     selectedSchools.length +
     selectedCategories.length +
     selectedAffiliations.length +
-    selectedIntensity.length +
     selectedApplicationStatus.length +
     Number(showFollowedOnly);
   const preferenceScores = useMemo(() => {
@@ -281,7 +279,6 @@ const SearchControl = ({
           selectedAffiliations.length === 0 ||
           selectedAffiliations.some((affiliation) => club.affiliations?.includes(affiliation as Affiliation)),
       )
-      .filter((club) => selectedIntensity.length === 0 || selectedIntensity.includes(club.intensity || ""))
       .filter(
         (club) =>
           selectedApplicationStatus.length === 0 || selectedApplicationStatus.includes(club.recruitmentStatus || ""),
@@ -311,7 +308,6 @@ const SearchControl = ({
     selectedCategories,
     selectedSchools,
     selectedAffiliations,
-    selectedIntensity,
     selectedApplicationStatus,
     trie,
     clubs,
@@ -342,8 +338,6 @@ const SearchControl = ({
       setSelectedSchools={setSelectedSchools}
       selectedAffiliations={selectedAffiliations}
       setSelectedAffiliations={setSelectedAffiliations}
-      selectedIntensity={selectedIntensity}
-      setSelectedIntensity={setSelectedIntensity}
       selectedApplicationStatus={selectedApplicationStatus}
       setSelectedApplicationStatus={setSelectedApplicationStatus}
       selectedCategories={selectedCategories}
