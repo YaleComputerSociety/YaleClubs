@@ -9,6 +9,7 @@
     "start": "dotenv -e .env.prod next start",
     "lint": "eslint src",
     "test": "jest --watchAll=false",
+    "populate-events": "dotenv -e .env.dev -- node scripts/populate-events.mjs",
     "archive-past-events": "dotenv -e .env.dev -- node scripts/archive-past-events.mjs"
   },
   "dependencies": {
