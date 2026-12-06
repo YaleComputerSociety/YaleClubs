@@ -1,7 +1,9 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import SearchBar from "./SearchBar";
+import SearchPalette from "./SearchPalette";
+import { useScrolledSearch } from "./useScrolledSearch";
 import BackToTop from "@/components/BackToTop";
-import DisplayHeader from "../catalog/DisplayHeader";
+import { HeaderSlot } from "../catalog/HeaderSlots";
 import FilterModal from "./FilterModal";
 import { Affiliation, Category, IClub, School } from "@/lib/models/Club";
 import Trie from "./Trie";
@@ -60,6 +62,36 @@ const SearchControl = ({
     };
   }, [mobileFiltersOpen]);
   const [filtersOpen, setFiltersOpen] = useState(true);
+  const filtersPinned = useRef(true);
+  const [pinned, setPinned] = useState(true);
+  const suppressHover = useRef(false);
+  const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelHoverClose = () => {
+    if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current);
+  };
+  const previewFilters = () => {
+    cancelHoverClose();
+    if (!suppressHover.current && !filtersPinned.current) toggleDesktopFilters(true);
+  };
+  const leaveFilters = () => {
+    cancelHoverClose();
+    hoverCloseTimer.current = setTimeout(() => {
+      if (!filtersPinned.current) toggleDesktopFilters(false);
+    }, 220);
+  };
+  const clickFilters = () => {
+    cancelHoverClose();
+    filtersPinned.current = !filtersPinned.current;
+    setPinned(filtersPinned.current);
+    suppressHover.current = !filtersPinned.current;
+    toggleDesktopFilters(filtersPinned.current);
+  };
+  useEffect(
+    () => () => {
+      if (hoverCloseTimer.current) clearTimeout(hoverCloseTimer.current);
+    },
+    [],
+  );
   const browseLayoutRef = useRef<HTMLDivElement>(null);
   const scrollAnchorRef = useRef<{ element: HTMLElement; top: number; footerHeight?: number | undefined } | null>(null);
 
@@ -101,8 +133,16 @@ const SearchControl = ({
       const height = Math.max(anchor.footerHeight, anchor.element.getBoundingClientRect().height);
       anchor.element.style.setProperty("--browse-footer-min-height", `${height}px`);
     }
-    const delta = anchor.element.getBoundingClientRect().top - anchor.top;
-    if (delta) window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
+    // Follow the anchor throughout the CSS transition, not just its first frame.
+    const started = performance.now();
+    let frame = 0;
+    const preserveAnchor = () => {
+      const delta = anchor.element.getBoundingClientRect().top - anchor.top;
+      if (delta) window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
+      if (performance.now() - started < 320) frame = requestAnimationFrame(preserveAnchor);
+    };
+    preserveAnchor();
+    return () => cancelAnimationFrame(frame);
   }, [filtersOpen]);
   useEffect(() => {
     const footer = document.querySelector<HTMLElement>(".global-footer");
@@ -114,6 +154,11 @@ const SearchControl = ({
     };
   }, []);
   const [searchQuery, setSearchQuery] = useState("");
+  // Header search (mobile) and ⌘K palette (desktop) once the in-page search scrolls away.
+  const { searchRowRef, mainSearchVisible, setOverlayQuery, paletteOpen, setPaletteOpen } = useScrolledSearch({
+    setQuery: setSearchQuery,
+    getResults: useCallback(() => browseLayoutRef.current?.querySelector<HTMLElement>(".display-catalog"), []),
+  });
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedSchools, setSelectedSchools] = useState<string[]>([School.COLLEGE]);
   const [selectedAffiliations, setSelectedAffiliations] = useState<string[]>([]);
@@ -288,6 +333,8 @@ const SearchControl = ({
           setMobileFiltersOpen(false);
           return;
         }
+        filtersPinned.current = false;
+        setPinned(false);
         toggleDesktopFilters(false);
         requestAnimationFrame(() => filterToggleRef.current?.focus({ preventScroll: true }));
       }}
@@ -309,41 +356,81 @@ const SearchControl = ({
 
   return (
     <>
-      <DisplayHeader>
-        <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} collapsible />
-      </DisplayHeader>
+      <HeaderSlot name="nav">
+        <button
+          ref={filterToggleRef}
+          className="header-filter-toggle"
+          onClick={clickFilters}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") previewFilters();
+          }}
+          onPointerLeave={() => {
+            suppressHover.current = false;
+            leaveFilters();
+          }}
+          onBlur={(event) => {
+            if (!browseLayoutRef.current?.querySelector(".filter-sidebar-slot")?.contains(event.relatedTarget))
+              leaveFilters();
+          }}
+          aria-expanded={filtersOpen}
+          aria-controls="browse-filters"
+          aria-label={`${pinned ? "Hide" : "Show"} filters${activeCount ? `, ${activeCount} active` : ""}`}
+        >
+          <Image src="/assets/filters/sidebar.svg" alt="" width={24} height={24} />
+        </button>
+      </HeaderSlot>
+      <HeaderSlot name="actions">
+        <SearchBar
+          collapsible
+          concealed={mainSearchVisible}
+          disableShortcut={mainSearchVisible}
+          searchQuery={searchQuery}
+          setSearchQuery={setOverlayQuery}
+        />
+      </HeaderSlot>
       <div ref={browseLayoutRef} className={`browse-layout ${filtersOpen ? "filters-visible" : "filters-hidden"}`}>
-        {filtersOpen && <div className="filter-sidebar-slot">{filterPanel(false)}</div>}
-        {!filtersOpen && (
-          <div className="collapsed-filter-rail">
-            <div className="collapsed-filter-control">
-              <button
-                ref={filterToggleRef}
-                className="filter-reopen"
-                onClick={() => toggleDesktopFilters(true)}
-                aria-expanded="false"
-                aria-controls="browse-filters"
-                aria-label={`Show filters${activeCount ? `, ${activeCount} active` : ""}`}
-              >
-                <Image src="/assets/filters/sidebar.svg" alt="" width={24} height={24} />
-                {activeCount > 0 && <span className="filter-count">{activeCount}</span>}
-              </button>
-            </div>
-          </div>
-        )}
+        <div
+          className="filter-sidebar-slot"
+          aria-hidden={!filtersOpen}
+          ref={(element) => {
+            if (element) element.inert = !filtersOpen;
+          }}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") cancelHoverClose();
+          }}
+          onPointerLeave={leaveFilters}
+          onFocus={cancelHoverClose}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) leaveFilters();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              filtersPinned.current = false;
+              setPinned(false);
+              cancelHoverClose();
+              toggleDesktopFilters(false);
+              filterToggleRef.current?.focus();
+            }
+          }}
+        >
+          {filterPanel(false)}
+        </div>
         <div className="browse-results">
           <div className="browse-intro">
             <h1>Browse Clubs</h1>
-            <p>Finding Your Communities Has Never Been Easier.</p>
+            <p>Your community is out there. Let’s find it.</p>
           </div>
-          <div className="mobile-browse-tools">
-            <button ref={mobileFilterToggleRef} onClick={() => setMobileFiltersOpen(true)} aria-haspopup="dialog">
-              <SlidersHorizontal size={18} /> Filters{activeCount > 0 ? ` (${activeCount})` : ""}
-            </button>
-          </div>
-          <div className="search-control flex flex-wrap items-center w-full">
-            <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
-            <div>
+          <div ref={searchRowRef} className="search-control flex flex-wrap items-center w-full">
+            <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} disableShortcut={!mainSearchVisible} />
+            <div className="search-actions">
+              <button
+                ref={mobileFilterToggleRef}
+                className="mobile-filter-button"
+                onClick={() => setMobileFiltersOpen(true)}
+                aria-haspopup="dialog"
+              >
+                <SlidersHorizontal size={18} /> Filters{activeCount > 0 ? ` (${activeCount})` : ""}
+              </button>
               <button
                 className="lucky"
                 onClick={() => {
@@ -362,6 +449,12 @@ const SearchControl = ({
         </div>
         <BackToTop />
       </div>
+      <SearchPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        query={searchQuery}
+        onQueryChange={setOverlayQuery}
+      />
       <dialog
         ref={mobileDialogRef}
         className="mobile-filter-dialog"
