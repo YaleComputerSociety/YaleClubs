@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, Suspense } from "react";
+import React, { useCallback, useEffect, useState, Suspense } from "react";
 import { dbDateToFrontendDate, objectToFormData } from "@/lib/utils";
 
 import { IEvent, IEventInput, Tag } from "@/lib/models/Event";
@@ -47,6 +47,14 @@ const CreateUpdateEventPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
+  // An event has one hosting club: picking a club replaces the current one.
+  const selectHostClub: React.Dispatch<React.SetStateAction<string[]>> = useCallback((update) => {
+    setSelectedClubs((current) => {
+      const next = typeof update === "function" ? update(current) : update;
+      const added = next.filter((club) => !current.includes(club));
+      return added.length ? added.slice(-1) : next;
+    });
+  }, []);
 
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const { isLoggedIn, user } = useAuth();
@@ -349,9 +357,9 @@ const CreateUpdateEventPage = () => {
                 <div className="text-red-600 m-0">*</div>
                 <Filter
                   selectedItems={selectedClubs}
-                  setSelectedItems={setSelectedClubs}
+                  setSelectedItems={selectHostClub}
                   allItems={availeHostClubs}
-                  label="Hosting club(s)"
+                  label="Hosting club"
                 />
                 {validationErrors.clubs && <p className="text-red-500">{validationErrors.clubs}</p>}
               </div>

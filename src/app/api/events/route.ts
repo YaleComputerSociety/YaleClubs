@@ -1,13 +1,13 @@
 import connectToDatabase from "@/lib/mongodb";
 import Event from "@/lib/models/Event";
 import { NextResponse } from "next/server";
-import { Tag, IEventInput } from "@/lib/models/Event";
-import Club, { ClubLeader, IClub } from "@/lib/models/Club";
+import { Tag } from "@/lib/models/Event";
 import UpdateLog from "@/lib/models/Updates";
 import { cookies } from "next/headers";
 import { console } from "inspector";
 import jwt from "jsonwebtoken";
 import { deleteImage, getFormData, uploadImage } from "@/lib/serverUtils";
+import { checkCanCreate, checkCanManage, sameClubs } from "@/lib/eventPermissions";
 
 const generateChangeLog = (
   original: {
@@ -110,25 +110,10 @@ export async function POST(req: Request): Promise<NextResponse> {
     if (data.tags && !data.tags.every((tag: Tag) => Object.values(Tag).includes(tag))) {
       return NextResponse.json({ error: "Invalid tag provided." }, { status: 400 });
     }
-    let isLeaderOfAnyClub = false;
-    for (const clubName of data.clubs) {
-      const club = await Club.findOne({ name: clubName });
-      if (!club) {
-        return NextResponse.json({ error: `Club ${clubName} not found` }, { status: 404 });
-      }
-
-      const isLeader = club.leaders.some((leader: ClubLeader) => leader.email === verified.email);
-      if (isLeader || verified.role == "admin") {
-        isLeaderOfAnyClub = true;
-        break;
-      }
-    }
-
-    if (!isLeaderOfAnyClub) {
-      return NextResponse.json(
-        { error: "You must be a leader of at least one of the clubs to create an event" },
-        { status: 403 },
-      );
+    // Events have one hosting club, which the user must lead (admins may post for any club).
+    const canCreate = await checkCanCreate(data.clubs, verified);
+    if (!canCreate.ok) {
+      return NextResponse.json({ error: canCreate.error }, { status: canCreate.status });
     }
 
     if (data["flyerFile"] !== undefined) {
@@ -186,27 +171,6 @@ export async function PUT(req: Request): Promise<NextResponse> {
 
     const data = await getFormData(req);
 
-    let isLeaderOfAnyClub = false;
-    for (const clubName of data.clubs) {
-      const club = await Club.findOne({ name: clubName });
-      if (!club) {
-        return NextResponse.json({ error: `Club ${clubName} not found` }, { status: 404 });
-      }
-
-      const isLeader = club.leaders.some((leader: ClubLeader) => leader.email === verified.email);
-      if (isLeader) {
-        isLeaderOfAnyClub = true;
-        break;
-      }
-    }
-
-    if (!isLeaderOfAnyClub && verified.role !== "admin") {
-      return NextResponse.json(
-        { error: "You must be a leader of at least one of the clubs to edit the event" },
-        { status: 403 },
-      );
-    }
-
     const url = new URL(req.url);
     const id = url.searchParams.get("id");
 
@@ -231,28 +195,25 @@ export async function PUT(req: Request): Promise<NextResponse> {
       return NextResponse.json({ error: "Event not found." }, { status: 404 });
     }
 
+    // Permission comes from the event as stored, not from the clubs in the request.
+    const canManage = await checkCanManage(originalEvent.clubs, verified);
+    if (!canManage.ok) {
+      return NextResponse.json({ error: canManage.error }, { status: canManage.status });
+    }
+    // Moving the event to another club needs the same rights as creating it there.
+    if (data.clubs !== undefined && !sameClubs(originalEvent.clubs, data.clubs)) {
+      const canMove = await checkCanCreate(data.clubs, verified);
+      if (!canMove.ok) {
+        return NextResponse.json({ error: canMove.error }, { status: canMove.status });
+      }
+    }
+
     if (data["flyerFile"] !== undefined) {
-      process.stdout.write("here");
       if (originalEvent.flyer && originalEvent.flyer.startsWith("https://yaleclubs")) {
-        process.stdout.write("deleting");
         await deleteImage(originalEvent.flyer);
       }
       const fileUrl = await uploadImage(data["flyerFile"], "events");
       validUpdateData["flyer"] = fileUrl;
-    }
-
-    const clubsHostingEvent = originalEvent.clubs;
-    const clubs: IClub[] = await Promise.all(
-      clubsHostingEvent.map(
-        async (club: IClub) =>
-          await Club.find({
-            name: club,
-          }),
-      ),
-    );
-
-    if (clubs == undefined) {
-      return NextResponse.json({ error: "Event is not associated with a valid club." }, { status: 404 });
     }
 
     // Perform the update
@@ -308,17 +269,10 @@ export async function DELETE(req: Request): Promise<NextResponse> {
   try {
     await connectToDatabase();
 
-    let body: IEventInput;
-    try {
-      body = await req.json();
-    } catch (error) {
-      console.error("Error parsing JSON:", error);
-      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-    }
-
     interface JWTPayload {
       netid: string;
       email: string;
+      role: string;
     }
 
     const cookieStore = await cookies();
@@ -330,7 +284,8 @@ export async function DELETE(req: Request): Promise<NextResponse> {
 
     const verified = jwt.verify(token?.value, process.env.JWT_SECRET) as unknown as JWTPayload;
 
-    // Get the event ID from the query parameters
+    // Get the event ID from the query parameters. Any request body is ignored:
+    // permission comes from the stored event's clubs.
     const url = new URL(req.url);
     const id = url.searchParams.get("id");
 
@@ -338,33 +293,17 @@ export async function DELETE(req: Request): Promise<NextResponse> {
       return NextResponse.json({ error: "Event ID is required." }, { status: 400 });
     }
 
-    let isLeaderOfAnyClub = false;
-    for (const clubName of body.clubs) {
-      const club = await Club.findOne({ name: clubName });
-      if (!club) {
-        return NextResponse.json({ error: `Club ${clubName} not found` }, { status: 404 });
-      }
-
-      const isLeader = club.leaders.some((leader: ClubLeader) => leader.email === verified.email);
-      if (isLeader) {
-        isLeaderOfAnyClub = true;
-        break;
-      }
-    }
-
-    if (!isLeaderOfAnyClub) {
-      return NextResponse.json(
-        { error: "You must be a leader of at least one of the clubs to delete the event" },
-        { status: 403 },
-      );
-    }
-
-    // Attempt to delete the event
-    const result = await Event.findByIdAndDelete(id);
-
-    if (!result) {
+    const event = await Event.findById(id);
+    if (!event) {
       return NextResponse.json({ error: "Event not found." }, { status: 404 });
     }
+
+    const canManage = await checkCanManage(event.clubs, verified);
+    if (!canManage.ok) {
+      return NextResponse.json({ error: canManage.error }, { status: canManage.status });
+    }
+
+    await Event.findByIdAndDelete(id);
 
     // Respond with a success message
     return NextResponse.json({ message: "Event deleted successfully." }, { status: 200 });
