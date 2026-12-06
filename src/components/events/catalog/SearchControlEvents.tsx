@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from "react";
+import { Compass, Sparkles, Utensils, type LucideIcon } from "lucide-react";
 import { IClub } from "@/lib/models/Club";
 import { IEvent, Tag } from "@/lib/models/Event";
 import Trie from "@/components/search/Trie";
 import SearchBar from "@/components/search/SearchBar";
 
-/** The tag filters under the search bar ("All" shows every event). */
-const TAG_FILTERS = [Tag.FreeFood, Tag.Showcase];
+/** The filters under the search bar: All, or events with one tag. */
+const FILTERS: { tag: Tag | null; label: string; Icon: LucideIcon }[] = [
+  { tag: null, label: "All", Icon: Compass },
+  { tag: Tag.FreeFood, label: "Free Food", Icon: Utensils },
+  { tag: Tag.Showcase, label: "Showcase", Icon: Sparkles },
+];
 
 interface SearchControlProps {
   clubsForFilter: IClub[];
@@ -132,15 +137,16 @@ const SearchControlEvent = ({
         </div>
       </div>
       <div className="events-filters" role="group" aria-label="Filter events">
-        {[null, ...TAG_FILTERS].map((tag) => (
+        {FILTERS.map(({ tag, label, Icon }) => (
           <button
-            key={tag ?? "all"}
+            key={label}
             type="button"
             className="events-filter"
             aria-pressed={selectedTag === tag}
             onClick={() => setSelectedTag(tag)}
           >
-            {tag ?? "All"}
+            <Icon size={14} aria-hidden="true" />
+            {label}
           </button>
         ))}
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -14,6 +14,7 @@ import SearchBar from "@/components/search/SearchBar";
 import SearchPalette from "@/components/search/SearchPalette";
 import { useScrolledSearch } from "@/components/search/useScrolledSearch";
 import Catalog from "@/components/events/catalog/Catalog";
+import EventsResultsBar, { EventSort } from "@/components/events/catalog/EventsResultsBar";
 
 import { IEvent } from "@/lib/models/Event";
 import { IClub } from "@/lib/models/Club";
@@ -65,6 +66,13 @@ export default function EventsPage() {
   const [error, setError] = useState<string | null>(null);
   const [featuredEvents, setFeaturedEvents] = useState<IEvent[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<IEvent | null>(null);
+  // Search and filters give upcoming events soonest first and past events latest first; A to Z re-sorts both.
+  const [sort, setSort] = useState<EventSort>("soonest");
+  const [sortedUpcoming, sortedPast] = useMemo(() => {
+    if (sort !== "alphabetical") return [currentUpcomingEvents, currentPastEvents];
+    const byName = (a: IEvent, b: IEvent) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+    return [[...currentUpcomingEvents].sort(byName), [...currentPastEvents].sort(byName)];
+  }, [sort, currentUpcomingEvents, currentPastEvents]);
   const { isLoggedIn } = useAuth();
   const skeletonCount = useSkeletonCount();
 
@@ -196,11 +204,19 @@ export default function EventsPage() {
             {error && <div className="w-full p-4 mb-4 text-red-700 bg-red-100 rounded-lg">{error}</div>}
 
             <div ref={resultsRef} className="w-full">
+              {!isInitialLoading && (
+                <EventsResultsBar
+                  shown={currentUpcomingEvents.length + currentPastEvents.length}
+                  total={events.length}
+                  sort={sort}
+                  setSort={setSort}
+                />
+              )}
               <Catalog
                 clubs={clubs}
                 featuredEvents={featuredEvents}
-                upcomingEvents={currentUpcomingEvents}
-                pastEvents={currentPastEvents}
+                upcomingEvents={sortedUpcoming}
+                pastEvents={sortedPast}
                 isLoading={isInitialLoading}
                 showFeatured={currentUpcomingEvents.length + currentPastEvents.length === events.length}
                 skeletonCount={skeletonCount}

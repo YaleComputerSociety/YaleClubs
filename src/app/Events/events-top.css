@@ -5,37 +5,56 @@
   padding-top: 24px;
 }
 
-/* Tag filters under the search bar: All, Free Food, Showcase. */
+/* Filters under the search bar: All, Free Food, Showcase. The selected one is filled. */
 .club-display .events-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 32px;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 24px;
 }
 .club-display .events-filter {
-  height: 32px;
-  padding: 0 14px;
-  border: 1px solid #e3e4e5;
-  border-radius: 999px;
-  background: #fff;
-  color: #615f68;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 40px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 3px;
+  background: #f0f0fb;
+  color: #1c1451;
   font-family: "Sen", sans-serif;
   font-size: 14px;
-  line-height: 1;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: -0.01em;
   white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+.club-display .events-filter svg {
+  flex: none;
 }
 .club-display .events-filter:hover {
-  border-color: #babcbf;
-  color: #212023;
+  background: #e2e2f6;
 }
 .club-display .events-filter[aria-pressed="true"] {
-  border-color: #212023;
-  background: #212023;
-  color: #fff;
+  background: #1c1451;
+  color: #f0f0fb;
 }
 .club-display .events-filter:focus-visible {
-  outline: 3px solid #8aa8d8;
+  outline: 2px solid #684efe;
   outline-offset: 2px;
+}
+
+/* "Showing 40 of 67 events" and the sort menu (shares Discover's .meta-row and sort dropdown). */
+.club-display.events-page .meta-row {
+  margin: 0 0 24px;
+  font-family: "Sen", sans-serif;
+  font-size: 14px;
+  line-height: 17px;
+  letter-spacing: -0.03em;
+  color: #595959;
 }
 
 .events-catalog {
@@ -166,6 +185,15 @@
 }
 
 @media (max-width: 700px) {
+  .club-display .events-filters {
+    gap: 8px;
+  }
+  .club-display .events-filter {
+    padding: 10px 14px;
+  }
+  .club-display.events-page .meta-row {
+    font-size: 13px;
+  }
   .events-catalog .events-grid {
     gap: 20px 16px;
   }
