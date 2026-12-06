@@ -1,15 +1,13 @@
 "use client";
 
+import SignInRequired from "@/components/SignInRequired";
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import axios from "axios";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { casSignInHref } from "@/lib/devLogin";
 import EventCard from "../../components/events/catalog/EventCard";
 import EventModal from "../../components/events/catalog/EventModal";
 import SkeletonClubCard from "@/components/catalog/SkeletonClubCard";
-import Header from "@/components/catalog/DisplayHeader";
 import "@/app/display.css";
 import "@/app/supporting-pages.css";
 import "./profile.css";
@@ -22,7 +20,7 @@ import ClubCard from "@/components/catalog/ClubCard";
 import CreateEventButton from "@/components/events/update/CreateEventButton";
 
 import { HiUserGroup } from "react-icons/hi";
-import { MdCalendarToday, MdArrowForward, MdLockOutline } from "react-icons/md";
+import { MdCalendarToday } from "react-icons/md";
 import { AiOutlineHeart } from "react-icons/ai";
 import { BiCheckCircle } from "react-icons/bi";
 import YaleMojiIdentity from "@/components/yalemoji/YaleMojiIdentity";
@@ -43,7 +41,6 @@ export default function ProfilePage() {
 
   const [error, setError] = useState<string | null>(null);
   const { isLoggedIn } = useAuth();
-  const pathname = usePathname();
   const [selectedEvent, setSelectedEvent] = useState<IEvent | null>(null);
   const handleClickEvent = (event: IEvent) => setSelectedEvent(event);
 
@@ -156,32 +153,7 @@ export default function ProfilePage() {
   }, [netid, email]);
 
   if (!isLoggedIn) {
-    return (
-      <div className="club-display supporting-page profile-page">
-        <Header />
-        <main className="supporting-content analytics-sign-in">
-          <div className="analytics-sign-in-card profile-sign-in-card">
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="profile-empty-icon">
-                <MdLockOutline className="w-6 h-6" />
-              </div>
-              <h1 className="analytics-sign-in-title">Welcome to YaleClubs Profile</h1>
-              <p className="profile-description">View and manage your clubs and events</p>
-            </div>
-            <div className="p-4 rounded-md text-center">
-              <p className="text-gray-700">
-                Please{" "}
-                <a href={casSignInHref(pathname)} className="profile-login-link">
-                  log in
-                  <MdArrowForward className="w-4 h-4 ml-1" />
-                </a>{" "}
-                to view your profile
-              </p>
-            </div>
-          </div>
-        </main>
-      </div>
-    );
+    return <SignInRequired title="Sign in to see your profile" description="View and manage your clubs and events." />;
   }
 
   const EventGridStyle = "profile-event-grid";
@@ -203,7 +175,6 @@ export default function ProfilePage() {
   return (
     <>
       <main className="club-display supporting-page profile-page">
-        <Header />
         <div className="supporting-content">
           <div className="profile-content">
             <div className="profile-intro">
