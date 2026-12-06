@@ -153,6 +153,17 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
                         Register for Event
                       </Link>
                     )}
+                    {event.yaleConnectUrl && (
+                      <Link
+                        className={`event-action ${event.registrationLink ? "" : "event-action-primary"}`}
+                        href={event.yaleConnectUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ExternalLink size={14} />
+                        View on YaleConnect
+                      </Link>
+                    )}
                     <Link
                       className="event-action"
                       href={generateGoogleCalendarLink(event)}

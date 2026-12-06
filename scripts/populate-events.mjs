@@ -6,7 +6,7 @@
  *   npm run populate-events -- --file feed.xml   # use a saved copy of the feed instead
  *
  * Only the existing Event fields are filled (name, description, clubs, start, location,
- * registrationLink, flyer, tags, createdBy), so no schema or UI changes are needed.
+ * registrationLink, flyer, tags, createdBy), plus yaleConnectUrl, the event's YaleConnect page.
  * Re-running is safe: it replaces the events it imported last time (createdBy below) and
  * never touches events clubs posted themselves.
  */
@@ -158,6 +158,8 @@ function mapItem(it, clubByYcId, sharedImages) {
     location: hidden ? "See YaleConnect for location" : location,
     // Only a real sign-up link: the Events page shows "Register for Event" whenever one is set.
     registrationLink: signUp,
+    // The event's YaleConnect page: more details, and the location when YaleConnect hides it.
+    yaleConnectUrl: url(it.eventLink),
     flyer: pic && !sharedImages.has(pic) ? pic : undefined,
     tags: [...tags],
     createdBy: IMPORTER,
