@@ -1379,6 +1379,32 @@
 .club-display .profile-menu summary::-webkit-details-marker {
   display: none;
 }
+/* The profile picture is the whole button (48px), centered with the other header items. */
+.club-display .profile-menu {
+  display: flex;
+  align-items: center;
+}
+.club-display .profile-avatar-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 6px;
+}
+.club-display .profile-avatar {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background-size: 100% 100% !important;
+}
+.club-display .profile-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .club-display .profile-menu-items {
   position: absolute;
   top: calc(100% + 8px);
