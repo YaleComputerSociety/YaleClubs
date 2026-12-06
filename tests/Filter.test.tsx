@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Filter from "../src/components/Filter";
 
@@ -21,6 +21,32 @@ function FilterWrapper({
 }
 
 describe("Filter", () => {
+  it("renders duplicate club names once and supports selecting and removing them", () => {
+    const name = "Special Needs Undergraduate Swim Lessons";
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(<FilterWrapper allItems={[name, name, "Other club"]} label="Clubs" />);
+      fireEvent.click(screen.getByText("Clubs"));
+      expect(screen.getAllByText(name)).toHaveLength(1);
+      fireEvent.click(screen.getByText(name));
+      expect(screen.getAllByText(name)).toHaveLength(2);
+      fireEvent.click(screen.getAllByText("✕")[1]);
+      expect(screen.getAllByText(name)).toHaveLength(1);
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("renders repeated selected values as a single tag", () => {
+    render(<FilterWrapper initialSelected={["Arts", "Arts"]} />);
+    fireEvent.click(screen.getByText("Arts"));
+    expect(screen.getAllByText("Arts")).toHaveLength(2);
+    fireEvent.click(screen.getAllByText("✕")[1]);
+    expect(screen.getByText("Category")).toBeInTheDocument();
+    expect(screen.getAllByText("Arts")).toHaveLength(1);
+  });
+
   it("renders the label when nothing is selected", () => {
     render(<FilterWrapper />);
     expect(screen.getByText("Category")).toBeInTheDocument();
@@ -92,11 +118,7 @@ describe("Filter", () => {
 
   it("finds items via alias mapping", () => {
     render(
-      <FilterWrapper
-        allItems={["Football", "Basketball"]}
-        aliasMapping={{ soccer: ["Football"] }}
-        label="Sport"
-      />
+      <FilterWrapper allItems={["Football", "Basketball"]} aliasMapping={{ soccer: ["Football"] }} label="Sport" />,
     );
     fireEvent.click(screen.getByText("Sport"));
     const searchInput = screen.getByPlaceholderText("Search sport...");
@@ -110,7 +132,7 @@ describe("Filter", () => {
       <div>
         <FilterWrapper />
         <div data-testid="outside">Outside</div>
-      </div>
+      </div>,
     );
     fireEvent.click(screen.getByText("Category"));
     expect(screen.getByPlaceholderText("Search category...")).toBeInTheDocument();

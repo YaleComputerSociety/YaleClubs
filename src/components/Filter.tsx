@@ -10,13 +10,21 @@ interface FilterProps {
 
 const MAX_TOGGLE_WIDTH = 192; // Maximum width of the filter toggle before showing "+x" -- just make sure it can fit the longest possible filter + some buffer
 
-const Filter = ({ selectedItems, setSelectedItems, allItems, label, aliasMapping = {} }: FilterProps) => {
+const Filter = ({
+  selectedItems: selectedValues,
+  setSelectedItems,
+  allItems,
+  label,
+  aliasMapping = {},
+}: FilterProps) => {
+  // Filters select string values; multiple records can contribute the same name.
+  const selectedItems = [...new Set(selectedValues)];
   const [showDropdown, setShowDropdown] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const availableItems = allItems.filter((item) => {
+  const availableItems = [...new Set(allItems)].filter((item) => {
     if (selectedItems.includes(item)) return false;
 
     const searchTermLower = searchTerm.toLowerCase().trim();
@@ -33,7 +41,7 @@ const Filter = ({ selectedItems, setSelectedItems, allItems, label, aliasMapping
   });
 
   const handleAddItem = (item: string) => {
-    setSelectedItems((prev) => [...prev, item]);
+    setSelectedItems((prev) => [...new Set([...prev, item])]);
     setSearchTerm("");
   };
 
