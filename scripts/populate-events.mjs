@@ -156,8 +156,8 @@ function mapItem(it, clubByYcId, sharedImages) {
     clubs: clubs.length ? clubs : ["YaleConnect"],
     start,
     location: hidden ? "See YaleConnect for location" : location,
-    // The schema has no separate "source link", so fall back to the YaleConnect page.
-    registrationLink: signUp ?? url(it.eventLink),
+    // Only a real sign-up link: the Events page shows "Register for Event" whenever one is set.
+    registrationLink: signUp,
     flyer: pic && !sharedImages.has(pic) ? pic : undefined,
     tags: [...tags],
     createdBy: IMPORTER,
@@ -218,7 +218,11 @@ async function main() {
   const now = new Date();
   const col = db.collection("events");
   const { deletedCount } = await col.deleteMany({ createdBy: IMPORTER });
-  const { insertedCount } = await col.insertMany(events.map((e) => ({ ...e, createdAt: now, updatedAt: now, __v: 0 })));
+  // ignoreUndefined: leave out empty fields (no link, no picture) rather than storing null, like events posted on the site.
+  const { insertedCount } = await col.insertMany(
+    events.map((e) => ({ ...e, createdAt: now, updatedAt: now, __v: 0 })),
+    { ignoreUndefined: true },
+  );
   console.log(JSON.stringify({ ...stats, replacedPrevious: deletedCount, inserted: insertedCount }, null, 2));
 }
 
