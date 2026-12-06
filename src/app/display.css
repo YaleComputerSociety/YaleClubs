@@ -1,4 +1,127 @@
 @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Lexend:wght@300;400;500;600&family=Source+Serif+4:ital@0;1&display=swap");
+
+.club-display .application-banner {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pill-text);
+  font-size: 12px;
+  text-align: left;
+}
+.club-display .club-card:has(.application-banner) .card-desc {
+  -webkit-line-clamp: 4;
+  max-height: 5rem;
+}
+.club-display .club-applications {
+  margin: 24px 0 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.club-display .application-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.club-display .application-button:hover {
+  background: var(--field);
+}
+.club-display .application-button-primary {
+  background: var(--ink);
+  color: white;
+}
+.club-display .application-button-primary:hover {
+  background: var(--text);
+}
+.club-display .application-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.club-display .application-link {
+  color: var(--pill-text);
+}
+.club-display .application-round {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.club-display .application-heading {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.club-display .application-meta {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.club-display .application-applied {
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: #eff6f1;
+  color: var(--green);
+  font-size: 12px;
+}
+.club-display .application-input {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+}
+.club-display .application-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.club-display .application-option:has(input:checked) {
+  border-color: var(--ink);
+  background: #f7f7f8;
+}
+.club-display .application-history-card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.club-display .application-club-name {
+  color: var(--muted);
+  font-size: 12px;
+}
+.club-display .application-history-title {
+  margin: 4px 0 12px;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 500;
+}
+.club-display.my-apps-page .supporting-content {
+  max-width: 960px;
+}
+.club-display.my-apps-page .my-apps-intro {
+  margin: 8px 0 32px;
+}
 .club-display *,
 .club-display *::before,
 .club-display *::after {

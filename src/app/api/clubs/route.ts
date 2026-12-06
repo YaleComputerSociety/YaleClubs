@@ -7,6 +7,7 @@ import { deleteImage, getFormData, uploadImage } from "@/lib/serverUtils";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { checkIfAdmin } from "@/lib/serverUtils";
+import ApplicationForm from "@/lib/models/ApplicationForm";
 
 interface DecodedToken {
   netid: string;
@@ -43,19 +44,23 @@ export async function GET(): Promise<NextResponse> {
 
     await connectToDatabase();
 
-    if (isAuthenticated) {
-      const clubs = await Club.find({});
-      return NextResponse.json(clubs, { status: 200 });
-    } else {
-      // Non-authenticated users get filtered data -- email is protected
-      const clubs = await Club.find(
-        {},
-        {
-          "leaders.email": 0,
-        },
-      );
-      return NextResponse.json(clubs, { status: 200 });
+    const [clubs, forms] = await Promise.all([
+      Club.find({}, isAuthenticated ? {} : { "leaders.email": 0 }).lean(),
+      ApplicationForm.find({ schemaVersion: 1, closesAt: { $gt: new Date() } })
+        .select("clubId opensAt closesAt")
+        .lean(),
+    ]);
+    const windows = new Map<string, { opensAt: Date; closesAt: Date }[]>();
+    for (const form of forms) {
+      const id = String(form.clubId);
+      const entries = windows.get(id) ?? [];
+      entries.push({ opensAt: form.opensAt as Date, closesAt: form.closesAt as Date });
+      windows.set(id, entries);
     }
+    return NextResponse.json(
+      clubs.map((club) => ({ ...club, applicationWindows: windows.get(String(club._id)) ?? [] })),
+      { status: 200, headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch (error) {
     console.error("Error fetching clubs:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

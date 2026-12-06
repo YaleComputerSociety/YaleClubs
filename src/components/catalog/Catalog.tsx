@@ -22,10 +22,21 @@ const Catalog = ({
   setSelectedClub,
 }: CatalogProps) => {
   const [visibleClubs, setVisibleClubs] = useState(50);
+  const [now, setNow] = useState(Date.now);
   const firstRef = useRef(true);
   const initialFollowedClubsRef = useRef<string[]>([]);
 
   const handleCloseModal = () => setSelectedClub(null);
+
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const timer = window.setInterval(update, 30000);
+    window.addEventListener("focus", update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", update);
+    };
+  }, []);
 
   useEffect(() => {
     if (followedClubs.length > 0 && firstRef.current) {
@@ -44,6 +55,7 @@ const Catalog = ({
       followedClubs={followedClubs}
       onClick={() => setSelectedClub(club)}
       initialFollowing={initialFollowedClubs.includes(club._id.toString())}
+      now={now}
     />
   );
 

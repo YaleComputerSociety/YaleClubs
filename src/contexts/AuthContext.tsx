@@ -57,7 +57,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.log("Forcing logout due to version change");
       await logout();
       localStorage.setItem(LOGOUT_KEY, LOGOUT_VERSION); // Mark logout as done
-      return;
     }
 
     // If there's already a check in progress, return that promise

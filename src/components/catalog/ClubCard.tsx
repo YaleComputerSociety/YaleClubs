@@ -1,7 +1,7 @@
 "use client";
 
 import { Dispatch, SetStateAction } from "react";
-import { IClub, RecruitmentStatus } from "@/lib/models/Club";
+import type { IClub } from "@/lib/models/Club";
 import Image from "next/image";
 import FollowButton from "./FollowButton";
 import { LabelList } from "./LabelList";
@@ -12,10 +12,15 @@ type ClubCardProps = {
   followedClubs: string[];
   setFollowedClubs: Dispatch<SetStateAction<string[]>>;
   initialFollowing: boolean;
+  now?: number;
 };
 
-const ClubCard = ({ club, onClick, followedClubs, setFollowedClubs }: ClubCardProps) => {
+const ClubCard = ({ club, onClick, followedClubs, setFollowedClubs, now = Date.now() }: ClubCardProps) => {
   const isFollowing = followedClubs.includes(club._id.toString());
+  const hasOpenApplications =
+    club.applicationWindows?.some(
+      (window) => new Date(window.opensAt).getTime() <= now && now < new Date(window.closesAt).getTime(),
+    ) ?? false;
 
   return (
     <article className="club-card" onClick={onClick}>
@@ -45,11 +50,23 @@ const ClubCard = ({ club, onClick, followedClubs, setFollowedClubs }: ClubCardPr
       <p className="card-desc">{club.description || "No description"}</p>
       <div className="card-foot">
         <div className="card-membership">
-          {club.recruitmentStatus === RecruitmentStatus.APPENDS && (
-            <span className="status">
-              <Image src="/assets/club-status/open.svg" alt="" width={10} height={10} />
-              Open
-            </span>
+          {hasOpenApplications ? (
+            <button
+              className="application-banner"
+              onClick={(event) => {
+                event.stopPropagation();
+                onClick();
+              }}
+            >
+              Applications open · Apply now
+            </button>
+          ) : (
+            club.recruitmentStatus === "Open" && (
+              <span className="status">
+                <Image src="/assets/club-status/open.svg" alt="" width={10} height={10} />
+                Open
+              </span>
+            )
           )}
           {/* Temporarily show all clubs as accepting members. */}
           <span className="accepting">
