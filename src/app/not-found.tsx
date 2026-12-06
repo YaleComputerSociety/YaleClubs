@@ -1,22 +1,25 @@
-// src/app/not-found.tsx
 import Link from "next/link";
 import Image from "next/image";
-import Header from "../components/Header";
+import "@/app/display.css";
+import "@/app/supporting-pages.css";
 
 export default function NotFound() {
   return (
-    <main className=" flex flex-col min-h-screen">
-      <div className="flex-grow">
-        <Header />
-        <div className="flex flex-col items-center justify-center min-h-screen text-center p-6 bg-background">
-          <Image src="/assets/logo.svg" alt="YaleClubs Logo" width={160} height={160} className="mb-6 animate-bounce w-40 h-40" />
-          <h1 className="text-5xl font-extrabold text-gray-800 mb-4">404 - Page Not Found</h1>
-          <p className="mb-6 text-xl text-gray-600">Oops! The page you are looking for does not exist.</p>
-          <Link href="/" className="text-blue-500 hover:underline">
-            Go back home
+    <div className="club-display supporting-page info-page">
+      <main className="supporting-content status-content">
+        <Image src="/assets/logo.svg" alt="" width={72} height={74} className="status-mark" unoptimized />
+        <p className="status-code">404</p>
+        <h1 className="info-title">Page not found</h1>
+        <p className="info-lede">The page you’re looking for doesn’t exist or may have moved.</p>
+        <div className="status-actions">
+          <Link href="/" className="status-button primary">
+            Browse clubs
+          </Link>
+          <Link href="/Events" className="status-button">
+            See events
           </Link>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
