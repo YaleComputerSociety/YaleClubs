@@ -17,7 +17,6 @@ import { IEvent } from "@/lib/models/Event";
 import { IClub } from "@/lib/models/Club";
 import ClubModal from "@/components/catalog/ClubModal";
 import ClubCard from "@/components/catalog/ClubCard";
-import CreateEventButton from "@/components/events/update/CreateEventButton";
 
 import { HiUserGroup } from "react-icons/hi";
 import { MdCalendarToday } from "react-icons/md";
@@ -193,11 +192,6 @@ export default function ProfilePage() {
                     onError={yalemoji.hideAvatar}
                   />
                 </div>
-                {(officerClubs.length != 0 || followedClubsDetails.length == 0) && (
-                  <div className="profile-create">
-                    <CreateEventButton />
-                  </div>
-                )}
               </div>
             </div>
 

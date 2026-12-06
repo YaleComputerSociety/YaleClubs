@@ -26,6 +26,8 @@ export interface IEventInput {
   start: Date;
   location: string;
   registrationLink?: string;
+  /** The event's YaleConnect page, for imported events: details and the location when it's hidden. */
+  yaleConnectUrl?: string;
   flyer?: string;
   flyerFile?: File;
   tags?: Tag[];
@@ -44,6 +46,8 @@ export interface IEvent extends Document {
   start: Date;
   location: string;
   registrationLink?: string;
+  /** The event's YaleConnect page, for imported events: details and the location when it's hidden. */
+  yaleConnectUrl?: string;
   flyer?: string;
   tags?: Tag[];
 }
@@ -56,6 +60,7 @@ const eventSchema = new Schema<IEvent>(
     start: { type: Date, required: true },
     location: { type: String, required: true },
     registrationLink: { type: String, required: false },
+    yaleConnectUrl: { type: String, required: false },
     flyer: { type: String, required: false },
     tags: { type: [String], enum: Object.values(Tag), default: [] },
     createdBy: { type: String, required: true },

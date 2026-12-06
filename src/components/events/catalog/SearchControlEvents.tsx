@@ -1,11 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
-import { useRouter } from "next/navigation";
-import Filter from "@/components/Filter";
+import React, { useEffect, useState } from "react";
 import { IClub } from "@/lib/models/Club";
-import { IEvent } from "@/lib/models/Event";
+import { IEvent, Tag } from "@/lib/models/Event";
 import Trie from "@/components/search/Trie";
-import { Tag } from "@/lib/models/Event";
+import SearchBar from "@/components/search/SearchBar";
 
 interface SearchControlProps {
   clubsForFilter: IClub[];
@@ -19,6 +16,10 @@ interface SearchControlProps {
   searchRowRef?: React.Ref<HTMLDivElement>;
   /** Leave ⌘K to another search (the page's palette once this bar is off screen). */
   disableShortcut?: boolean;
+  /** The tag filter, shown under "Upcoming Events" (null: all events). */
+  selectedTag: Tag | null;
+  /** "I'm feeling lucky": open a random upcoming event. */
+  onLucky: () => void;
 }
 
 const SearchControlEvent = ({
@@ -30,73 +31,32 @@ const SearchControlEvent = ({
   setSearchQuery: setControlledQuery,
   searchRowRef,
   disableShortcut = false,
+  selectedTag,
+  onLucky,
 }: SearchControlProps) => {
-  const router = useRouter();
-  const searchRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (disableShortcut) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        event.key.toLowerCase() === "k" &&
-        !document.querySelector("dialog[open]")
-      ) {
-        event.preventDefault();
-        searchRef.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [disableShortcut]);
   const [ownQuery, setOwnQuery] = useState("");
   const searchQuery = controlledQuery ?? ownQuery;
   const setSearchQuery = setControlledQuery ?? setOwnQuery;
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
   const [trie, setTrie] = useState<Trie | null>(null);
   const [, setIsSearching] = useState(false);
-  const [aliasMap, setAliasMap] = useState<Record<string, string[]>>({});
-  // Initialize Trie with event names once
+
+  // Search covers event names, club names, and club aliases.
   useEffect(() => {
     const newTrie = new Trie();
-
     events.forEach((event) => newTrie.insert(event.name, event.name));
-
     clubsForFilter.forEach((club) => {
       if (typeof club.name === "string") {
         const clubNameLower = club.name.toLowerCase().trim();
-
         newTrie.insert(clubNameLower, clubNameLower);
       }
+      club.aliases?.forEach((alias) => {
+        if (typeof alias === "string") newTrie.insert(alias, alias);
+      });
     });
-
     setTrie(newTrie);
   }, [events, clubsForFilter]);
 
-  useEffect(() => {
-    const mapping: Record<string, string[]> = aliasMap;
-
-    clubsForFilter.forEach((club: IClub) => {
-      // Insert the club name
-      if (Array.isArray(club.aliases)) {
-        club.aliases.forEach((alias) => {
-          trie?.insert(alias, alias);
-          if (typeof alias === "string") {
-            const aliasLower = alias.toLowerCase().trim();
-            if (mapping[aliasLower]) {
-              mapping[aliasLower].push(club.name);
-            } else {
-              mapping[aliasLower] = [club.name];
-            }
-          }
-        });
-      }
-    });
-
-    setAliasMap(mapping);
-  }, [clubsForFilter, aliasMap, trie]);
-
-  // Filter events based on search query, tags, and clubs
+  // Filter events by the search query and the selected tag
   useEffect(() => {
     if (!trie || events.length === 0) return;
 
@@ -136,14 +96,9 @@ const SearchControlEvent = ({
       });
     }
 
-    // Filter by clubs and tags
-    const filteredEvents = filteredBySearch
-      .filter((event) =>
-        selectedClubs.length > 0 ? selectedClubs.some((club) => event.clubs?.includes?.(club)) : true,
-      )
-      .filter((event) =>
-        selectedTags.length > 0 ? selectedTags.some((tag) => event.tags?.includes(tag as Tag)) : true,
-      );
+    const filteredEvents = selectedTag
+      ? filteredBySearch.filter((event) => event.tags?.includes(selectedTag))
+      : filteredBySearch;
 
     // Split filtered events into upcoming and past
     const upcoming = filteredEvents
@@ -157,61 +112,23 @@ const SearchControlEvent = ({
     setCurrentUpcomingEvents(upcoming);
     setCurrentPastEvents(past);
     setIsSearching(false);
-  }, [
-    searchQuery,
-    selectedTags,
-    selectedClubs,
-    trie,
-    setCurrentUpcomingEvents,
-    setCurrentPastEvents,
-    events,
-    clubsForFilter,
-  ]);
+  }, [searchQuery, selectedTag, trie, setCurrentUpcomingEvents, setCurrentPastEvents, events, clubsForFilter]);
 
   return (
     <div className="events-search-controls">
-      <div ref={searchRowRef} className="events-search-row">
-        <label className="events-search-field">
-          <span className="events-search-icon">
-            <Search size={16} aria-hidden="true" />
-          </span>
-          <input
-            ref={searchRef}
-            type="search"
-            placeholder="Search Events"
-            aria-label="Search events"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-          />
-          <kbd>⌘ + K</kbd>
-        </label>
-        <button
-          className="events-lucky"
-          disabled={events.length === 0}
-          onClick={() => {
-            const upcoming = events.filter((event) => new Date(event.start).getTime() >= Date.now());
-            const candidates = upcoming.length ? upcoming : events;
-            if (candidates.length)
-              router.push(`/Events/${candidates[Math.floor(Math.random() * candidates.length)]._id.toString()}`);
-          }}
-        >
-          I’m feeling lucky
-        </button>
-      </div>
-      <div className="flex flex-wrap gap-2 sm:flex-row sm:gap-4 justify-start">
-        <Filter
-          selectedItems={selectedClubs}
-          setSelectedItems={setSelectedClubs}
-          allItems={clubsForFilter.map((club) => club.name)}
-          label="Clubs"
-          aliasMapping={aliasMap}
+      <div ref={searchRowRef} className="search-control flex flex-wrap items-center w-full">
+        <SearchBar
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          disableShortcut={disableShortcut}
+          placeholder="Search events"
+          label="Search events"
         />
-        <Filter
-          selectedItems={selectedTags}
-          setSelectedItems={setSelectedTags}
-          allItems={Object.values(Tag).slice(1)}
-          label="Tags"
-        />
+        <div className="search-actions">
+          <button className="lucky" disabled={events.length === 0} onClick={onLucky}>
+            I&apos;m feeling lucky
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -25,6 +25,7 @@ const MODEL_FIELDS = [
   "start",
   "location",
   "registrationLink",
+  "yaleConnectUrl",
   "flyer",
   "tags",
   "createdBy",

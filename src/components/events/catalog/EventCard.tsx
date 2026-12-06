@@ -1,48 +1,54 @@
 import Image from "next/image";
-import { IEvent, Tag } from "@/lib/models/Event";
-import { TagBlock } from "./TagBlock";
+import { IEvent } from "@/lib/models/Event";
 
 type EventCardProps = {
   event: IEvent;
+  /** The hosting club's logo, when it is one of our clubs. */
+  clubLogo?: string | undefined;
   onClick: () => void;
 };
 
-const EventCard = ({ event, onClick }: EventCardProps) => {
+const EventCard = ({ event, clubLogo, onClick }: EventCardProps) => {
+  const start = new Date(event.start);
   return (
-    <div onClick={onClick} className="flex flex-col cursor-pointer rounded-lg">
-      <div className="aspect-square relative mb-4 border border-gray-100 rounded-lg">
+    <button type="button" className="event-card" onClick={onClick}>
+      <div className="event-card-image">
         <Image
-          src={event.flyer && event.flyer.trim() !== "" ? event.flyer : "/assets/default-background.png"}
-          alt="Event Flyer"
+          src={event.flyer?.trim() || "/assets/default-background.png"}
+          alt=""
           fill
-          className="rounded-xl object-cover"
-          // Load when scrolled near, at the card's width: 1 column on phones, then 2, 3, 4.
-          sizes="(max-width: 639px) 100vw, (max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
+          // Loads as it nears the screen, at the card's width: two across on phones, ~193-240px wide otherwise.
+          sizes="(max-width: 700px) 50vw, 240px"
         />
       </div>
-
-      <div className="flex flex-col gap-y-1">
-        <div className="text-lg font-semibold line-clamp-1">{event.name}</div>
-        <div className="text-sm font-bold text-gray-600 line-clamp-1">
-          {event.clubs?.length ? event.clubs.join(" x ") : "No clubs listed"}
-        </div>
-
-        <div className="flex flex-col text-sm mb-2">
-          <div className="truncate">{event.location}</div>
-          <div className="truncate">
-            {new Date(event.start).toLocaleString(undefined, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
+      <div className="event-card-body">
+        {event.clubs?.length > 0 && (
+          <div className="event-card-club">
+            {clubLogo && (
+              // eslint-disable-next-line @next/next/no-img-element -- a 12px logo; no need for the image optimizer
+              <img src={clubLogo} alt="" loading="lazy" />
+            )}
+            <span>{event.clubs.join(" × ")}</span>
           </div>
-        </div>
-        <div className="flex gap-1 scrollbar-hide overflow-x-auto">
-          {event.tags?.slice(0, 2).map((tag: Tag, index) => (
-            <TagBlock key={index} tag={tag} />
-          ))}
+        )}
+        <h3 className="event-card-title">{event.name}</h3>
+        <div className="event-card-when">
+          <time dateTime={start.toISOString()}>
+            {start.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+          </time>
+          {event.location && <span>{event.location}</span>}
         </div>
       </div>
-    </div>
+      {event.tags && event.tags.length > 0 && (
+        <div className="event-card-tags">
+          {event.tags.slice(0, 2).map((tag) => (
+            <span key={tag} className="event-tag">
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+    </button>
   );
 };
 export default EventCard;

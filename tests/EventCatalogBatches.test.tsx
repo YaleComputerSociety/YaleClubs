@@ -46,6 +46,8 @@ const renderCatalog = (upcoming: IEvent[], past: IEvent[]) =>
       showFeatured={false}
       skeletonCount={0}
       isMobile={false}
+      selectedEvent={null}
+      setSelectedEvent={() => {}}
     />,
   );
 
@@ -78,6 +80,8 @@ describe("event catalog batches", () => {
         showFeatured={false}
         skeletonCount={0}
         isMobile={false}
+        selectedEvent={null}
+        setSelectedEvent={() => {}}
       />,
     );
     expect(cards()).toHaveLength(24);
