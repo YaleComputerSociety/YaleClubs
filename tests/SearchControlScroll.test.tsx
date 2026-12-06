@@ -33,10 +33,13 @@ describe("browse filter scroll position", () => {
     render(
       <SearchControl
         clubs={[]}
+        openedClubIds={[]}
+        setIsPersonalized={jest.fn()}
         resultCount={0}
         setCurrentClubs={jest.fn()}
         setIsLoading={jest.fn()}
         followedClubs={[]}
+        preferenceFollowedClubs={[]}
         setSelectedClub={jest.fn()}
       >
         <div className="club-grid">
@@ -81,10 +84,13 @@ describe("browse filter scroll position", () => {
       <>
         <SearchControl
           clubs={[]}
+          openedClubIds={[]}
+          setIsPersonalized={jest.fn()}
           resultCount={0}
           setCurrentClubs={jest.fn()}
           setIsLoading={jest.fn()}
           followedClubs={[]}
+          preferenceFollowedClubs={[]}
           setSelectedClub={jest.fn()}
         >
           <div className="club-grid">

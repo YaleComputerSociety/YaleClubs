@@ -4,7 +4,7 @@ export interface IClubAnalyticsEvent extends Document {
   clubId: mongoose.Types.ObjectId;
   eventType: string;
   userId?: string;
-  timestamp: Date;
+  timestamp?: Date;
 }
 
 const ClubAnalyticsEventSchema = new Schema<IClubAnalyticsEvent>(
@@ -26,7 +26,6 @@ const ClubAnalyticsEventSchema = new Schema<IClubAnalyticsEvent>(
     },
     timestamp: {
       type: Date,
-      default: Date.now,
       index: true,
     },
   },
@@ -37,6 +36,7 @@ const ClubAnalyticsEventSchema = new Schema<IClubAnalyticsEvent>(
 
 ClubAnalyticsEventSchema.index({ clubId: 1, timestamp: -1 });
 ClubAnalyticsEventSchema.index({ eventType: 1, clubId: 1 });
+ClubAnalyticsEventSchema.index({ userId: 1, eventType: 1, clubId: 1 });
 
 const ClubAnalyticsEvent: Model<IClubAnalyticsEvent> =
   mongoose.models.ClubAnalyticsEvent ||

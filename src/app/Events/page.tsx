@@ -6,6 +6,7 @@ import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 import { casSignInHref } from "@/lib/devLogin";
 
+import BackToTop from "@/components/BackToTop";
 import EventsHeader from "@/components/events/EventsHeader";
 import "./events-top.css";
 import SearchControlEvent from "@/components/events/catalog/SearchControlEvents";
@@ -156,6 +157,7 @@ export default function EventsPage() {
               </p>
             </div>
           </div>
+          <BackToTop />
         </main>
       </div>
     );
@@ -203,6 +205,7 @@ export default function EventsPage() {
             </div>
           </div>
         </div>
+        <BackToTop />
       </main>
     </>
   );

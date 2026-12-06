@@ -31,7 +31,7 @@ const MemberCard = ({ member }: MemberCardProps) => {
           height={500}
         />
       )}
-      <div className="mt-auto flex min-h-[38px] items-end justify-center gap-1 pt-2">
+      <div className="mt-auto flex min-h-[38px] items-center justify-center gap-0 pt-2">
         {member.website && (
           <a href={member.website} target="_blank" rel="noopener noreferrer">
             <Image src="/assets/website-icon.png" alt="Website" width={16} height={16} className="inline-block" />
