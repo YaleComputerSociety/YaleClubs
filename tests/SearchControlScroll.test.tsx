@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import SearchControl from "@/components/search/SearchControl";
 
 jest.mock("@/lib/models/Club", () => ({
@@ -9,7 +9,7 @@ jest.mock("@/lib/models/Club", () => ({
 jest.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ isLoggedIn: false }) }));
 jest.mock("@/components/catalog/DisplayHeader", () => ({
   __esModule: true,
-  default: () => <header className="nav" />,
+  default: ({ filterToggle }: { filterToggle?: React.ReactNode }) => <header className="nav">{filterToggle}</header>,
 }));
 jest.mock("@/components/search/FilterModal", () => ({
   __esModule: true,
@@ -48,7 +48,7 @@ describe("browse filter scroll position", () => {
         </div>
       </SearchControl>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Hide filters" }));
+    fireEvent.click(screen.getByRole("button", { name: /Hide filters, / }));
     expect(scrollTo).toHaveBeenLastCalledWith({ top: window.scrollY - 680, behavior: "instant" });
 
     // The same club is back at its original viewport offset after scrolling.
@@ -100,7 +100,7 @@ describe("browse filter scroll position", () => {
         <footer className="global-footer" />
       </>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Hide filters" }));
+    fireEvent.click(screen.getByRole("button", { name: /Hide filters, / }));
     expect(scrollTo).toHaveBeenLastCalledWith({ top: window.scrollY - 680, behavior: "instant" });
     expect(
       document.querySelector<HTMLElement>(".global-footer")?.style.getPropertyValue("--browse-footer-min-height"),
@@ -110,5 +110,58 @@ describe("browse filter scroll position", () => {
     expect(scrollTo).toHaveBeenLastCalledWith({ top: window.scrollY + 680, behavior: "instant" });
     bounds.mockRestore();
     scrollTo.mockRestore();
+  });
+});
+
+describe("header filter preview", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  it("previews on hover, stays open across the gap, and pins on click", () => {
+    const { container } = render(
+      <SearchControl
+        clubs={[]}
+        openedClubIds={[]}
+        setIsPersonalized={jest.fn()}
+        resultCount={0}
+        setCurrentClubs={jest.fn()}
+        setIsLoading={jest.fn()}
+        followedClubs={[]}
+        preferenceFollowedClubs={[]}
+        setSelectedClub={jest.fn()}
+      >
+        {null}
+      </SearchControl>,
+    );
+    const toggle = screen.getByRole("button", { name: /Hide filters, / });
+    const sidebar = container.querySelector(".filter-sidebar-slot")!;
+    // jsdom does not implement PointerEvent; provide its mouse pointer type.
+    const enter = () => {
+      const event = new MouseEvent("pointerover", { bubbles: true });
+      Object.defineProperty(event, "pointerType", { value: "mouse" });
+      fireEvent(toggle, event);
+    };
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.pointerLeave(toggle);
+    enter();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.pointerLeave(toggle);
+    const event = new MouseEvent("pointerover", { bubbles: true });
+    Object.defineProperty(event, "pointerType", { value: "mouse" });
+    fireEvent(sidebar, event);
+    act(() => jest.advanceTimersByTime(250));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.pointerLeave(sidebar);
+    act(() => jest.advanceTimersByTime(250));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    enter();
+    fireEvent.click(toggle);
+    fireEvent.pointerLeave(toggle);
+    act(() => jest.advanceTimersByTime(250));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    enter();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 });

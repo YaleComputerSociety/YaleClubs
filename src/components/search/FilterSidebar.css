@@ -16,11 +16,11 @@
 .club-display .browse-results .search-control {
   padding: 8px 0 20px;
 }
+/* The intro, search row, and cards share the results column's edges. */
 .club-display .browse-results .display-catalog {
+  max-width: none;
+  margin-inline: 0;
   padding: 0 0 48px;
-}
-.club-display .filters-visible .club-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .club-display .filter-sidebar {
   position: relative;
@@ -145,9 +145,6 @@
     grid-template-columns: 260px minmax(0, 1fr);
     gap: 24px;
   }
-  .club-display .filters-visible .club-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (max-width: 700px) {
   .club-display .browse-layout {
@@ -183,10 +180,6 @@
 
 /* Keep the collapsed filter control at the same left edge as the sidebar. */
 .club-display .filters-hidden .browse-results .search-control {
-  max-width: none;
-  margin-inline: 0;
-}
-.club-display .filters-hidden .browse-results .display-catalog {
   max-width: none;
   margin-inline: 0;
 }
@@ -271,11 +264,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-@media (min-width: 1001px) {
-  .club-display .filters-hidden .club-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -430,5 +418,81 @@
   .club-display .mobile-filter-dialog .filter-see-all,
   .club-display .mobile-filter-dialog .filter-followed {
     font-size: 15px;
+  }
+}
+
+/* Keep the same grid tracks while the sidebar and results move together. */
+.club-display .header-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.club-display .header-filter-toggle:hover,
+.club-display .header-filter-toggle[aria-expanded="true"] {
+  background: #f0edf6;
+}
+.club-display .header-filter-toggle:focus-visible {
+  outline: 2px solid #6122fb;
+  outline-offset: 2px;
+}
+@media (min-width: 701px) {
+  .club-display .browse-layout {
+    --filter-gap: 40px;
+    grid-template-columns: var(--sidebar-width, 280px) minmax(0, 1fr);
+    column-gap: var(--filter-gap);
+    transition:
+      grid-template-columns 300ms ease,
+      column-gap 300ms ease;
+  }
+  .club-display .browse-layout.filters-hidden {
+    grid-template-columns: 0px minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .club-display .filter-sidebar-slot .filter-sidebar {
+    transform: translateX(0);
+    opacity: 1;
+    visibility: visible;
+    transition:
+      transform 300ms ease,
+      opacity 300ms ease,
+      visibility 300ms;
+  }
+  .club-display .filters-hidden .filter-sidebar {
+    transform: translateX(calc(-100% - var(--sidebar-left, 24px)));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  /* Fit as many cards as the results column allows, so rows span the full search row. */
+  .club-display .browse-layout .club-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
+  }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .club-display .browse-layout {
+    --filter-gap: 24px;
+  }
+}
+@media (min-width: 1600px) {
+  .club-display .browse-layout {
+    --filter-gap: 56px;
+  }
+}
+@media (max-width: 700px) {
+  .club-display .header-filter-toggle {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .club-display .browse-layout,
+  .club-display .filter-sidebar-slot .filter-sidebar {
+    transition: none;
   }
 }
