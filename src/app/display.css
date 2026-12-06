@@ -1384,6 +1384,13 @@
   display: flex;
   align-items: center;
 }
+/* Desktop text links have 0.6rem of padding on each side; the picture has none, so add the
+   same space before it to keep About → picture as far apart as Analytics → About. */
+@media (min-width: 701px) {
+  .club-display .nav-right > .profile-menu {
+    margin-left: 0.6rem;
+  }
+}
 .club-display .profile-avatar-button {
   display: grid;
   place-items: center;
@@ -1411,7 +1418,8 @@
   right: 0;
   width: max-content;
   min-width: 160px;
-  padding: 6px;
+  padding: 0;
+  overflow: hidden; /* items reach the border; the rounded corners clip them */
   background: white;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1422,7 +1430,6 @@
   display: block;
   width: 100%;
   padding: 10px 12px;
-  border-radius: 4px;
   text-align: left;
   font-size: 13px;
 }
