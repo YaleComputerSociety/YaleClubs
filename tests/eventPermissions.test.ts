@@ -76,30 +76,10 @@ beforeEach(() => {
 });
 
 describe("creating events", () => {
-  it("lets a leader post for their club", async () => {
+  it("is turned off for club leaders while the Events page lists only imported events", async () => {
     signIn("me@yale.edu");
     formData = newEvent(["My Club"]);
-    expect((await POST(multipart("POST"))).status).toBe(200);
-    expect(saved).toHaveLength(1);
-  });
-
-  it("matches leader emails regardless of case", async () => {
-    signIn("Me@Yale.edu");
-    formData = newEvent(["My Club"]);
-    expect((await POST(multipart("POST"))).status).toBe(200);
-  });
-
-  it("refuses a club the user doesn't lead", async () => {
-    signIn("me@yale.edu");
-    formData = newEvent(["Victim Club"]);
     expect((await POST(multipart("POST"))).status).toBe(403);
-    expect(saved).toHaveLength(0);
-  });
-
-  it("refuses more than one hosting club, so a leader can't tag on another club", async () => {
-    signIn("me@yale.edu");
-    formData = newEvent(["My Club", "Victim Club"]);
-    expect((await POST(multipart("POST"))).status).toBe(400);
     expect(saved).toHaveLength(0);
   });
 
@@ -113,6 +93,14 @@ describe("creating events", () => {
     signIn("admin@yale.edu", "admin");
     formData = newEvent(["Victim Club"]);
     expect((await POST(multipart("POST"))).status).toBe(200);
+    expect(saved).toHaveLength(1);
+  });
+
+  it("still requires exactly one hosting club", async () => {
+    signIn("admin@yale.edu", "admin");
+    formData = newEvent(["My Club", "Victim Club"]);
+    expect((await POST(multipart("POST"))).status).toBe(400);
+    expect(saved).toHaveLength(0);
   });
 });
 
@@ -122,6 +110,12 @@ describe("editing events", () => {
     formData = { name: "Hijacked", clubs: ["My Club"] };
     expect((await PUT(multipart("PUT", "?id=victim"))).status).toBe(403);
     expect(Event.findByIdAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it("matches leader emails regardless of case", async () => {
+    signIn("Me@Yale.edu");
+    formData = { name: "Renamed" };
+    expect((await PUT(multipart("PUT", "?id=mine"))).status).toBe(200);
   });
 
   it("lets a leader edit their club's event", async () => {

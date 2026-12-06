@@ -110,6 +110,12 @@ export async function POST(req: Request): Promise<NextResponse> {
     if (data.tags && !data.tags.every((tag: Tag) => Object.values(Tag).includes(tag))) {
       return NextResponse.json({ error: "Invalid tag provided." }, { status: 400 });
     }
+    // For now the Events page only lists events imported from YaleConnect (scripts/populate-events.mjs),
+    // so posting is limited to admins. To reopen it to club leaders, remove this check.
+    if (verified.role !== "admin") {
+      return NextResponse.json({ error: "Posting events is turned off for now." }, { status: 403 });
+    }
+
     // Events have one hosting club, which the user must lead (admins may post for any club).
     const canCreate = await checkCanCreate(data.clubs, verified);
     if (!canCreate.ok) {

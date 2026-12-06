@@ -1,18 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Maximize,
-  Minimize,
-  Pencil,
-  Trash2,
-  Calendar,
-  Clock,
-  MapPin,
-  Share2,
-  ExternalLink,
-} from "lucide-react";
+import { ArrowLeft, Maximize, Minimize, Trash2, Calendar, Clock, MapPin, Share2, ExternalLink } from "lucide-react";
 import axios from "axios";
 import type { IEvent } from "@/lib/models/Event";
 import type { ClubLeader, IClub } from "@/lib/models/Club";
@@ -84,10 +73,6 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
               </div>
               {canEdit && (
                 <div className="event-edit-row">
-                  <Link className="edit-btn" href={`/CreateUpdateEvent?eventId=${event._id.toString()}`}>
-                    <Pencil size={12} />
-                    Edit Event
-                  </Link>
                   <button
                     className="edit-btn event-delete"
                     onClick={async () => {
