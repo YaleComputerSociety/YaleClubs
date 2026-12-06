@@ -56,18 +56,13 @@ const generateChangeLog = (
   return changes.join(", ");
 };
 
+// Events are public (they're imported from YaleConnect's public feed), so listing them needs no sign-in.
+// createdBy holds the poster's email and nothing on the site uses it, so it isn't sent.
 export async function GET(): Promise<NextResponse> {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token");
-
     await connectToDatabase();
 
-    if (!token) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
-
-    const events = await Event.find().sort({ start: 1 });
+    const events = await Event.find().select("-createdBy").sort({ start: 1 });
 
     return NextResponse.json(events, { status: 200 });
   } catch (error) {
@@ -110,6 +105,12 @@ export async function POST(req: Request): Promise<NextResponse> {
     if (data.tags && !data.tags.every((tag: Tag) => Object.values(Tag).includes(tag))) {
       return NextResponse.json({ error: "Invalid tag provided." }, { status: 400 });
     }
+    // For now the Events page only lists events imported from YaleConnect (scripts/populate-events.mjs),
+    // so posting is limited to admins. To reopen it to club leaders, remove this check.
+    if (verified.role !== "admin") {
+      return NextResponse.json({ error: "Posting events is turned off for now." }, { status: 403 });
+    }
+
     // Events have one hosting club, which the user must lead (admins may post for any club).
     const canCreate = await checkCanCreate(data.clubs, verified);
     if (!canCreate.ok) {

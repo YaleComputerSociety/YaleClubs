@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { ReactNode, useEffect, useMemo, useState } from "react";
 import EventCard from "./EventCard";
 import FeaturedEventCard from "./FeaturedEventCard";
 import { IEvent } from "@/lib/models/Event";
@@ -15,17 +15,47 @@ interface EventCatalogProps {
   showFeatured: boolean;
   skeletonCount: number;
   isMobile: boolean;
+  /** The open event, owned by the page so "I'm feeling lucky" can open one too. */
+  selectedEvent: IEvent | null;
+  setSelectedEvent: (event: IEvent | null) => void;
+  /** Shown under the "Upcoming Events" heading: the filters and the results count. */
+  upcomingControls?: ReactNode;
+}
+
+const BATCH_SIZE = 24;
+
+/**
+ * Shows a long list in batches: the first BATCH_SIZE items, then another batch each time
+ * the returned sentinel element nears the viewport. Starts over when the list changes.
+ */
+function useBatches<T>(items: T[]) {
+  const [count, setCount] = useState(BATCH_SIZE);
+  const [sentinel, sentinelRef] = useState<HTMLElement | null>(null);
+  useEffect(() => setCount(BATCH_SIZE), [items]);
+  useEffect(() => {
+    if (!sentinel) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setCount(Infinity);
+      return;
+    }
+    // Re-created after every batch, so a sentinel that is still on screen loads the next one too.
+    const observer = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && setCount((current) => current + BATCH_SIZE),
+      { rootMargin: "800px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [sentinel, count]);
+  const shown = items.slice(0, count);
+  return { shown, done: shown.length >= items.length, sentinelRef };
 }
 
 const SkeletonCard = () => (
-  <div className="bg-white/5 rounded-lg p-4 h-64 animate-pulse">
-    <div className="w-full h-32 bg-gray-300/20 rounded-lg mb-4"></div>
-    <div className="h-4 bg-gray-300/20 rounded w-3/4 mb-2"></div>
-    <div className="h-4 bg-gray-300/20 rounded w-1/2 mb-4"></div>
-    <div className="flex gap-2">
-      <div className="h-6 bg-gray-300/20 rounded w-24"></div>
-      <div className="h-6 bg-gray-300/20 rounded w-24"></div>
-    </div>
+  <div className="flex flex-col gap-2 animate-pulse" aria-hidden="true">
+    <div className="w-full aspect-square bg-gray-300/30 rounded-[9px]"></div>
+    <div className="h-3 bg-gray-300/30 rounded w-1/2"></div>
+    <div className="h-4 bg-gray-300/30 rounded w-4/5"></div>
+    <div className="h-3 bg-gray-300/30 rounded w-3/5"></div>
   </div>
 );
 
@@ -50,8 +80,21 @@ const Catalog = ({
   showFeatured,
   skeletonCount,
   isMobile,
+  selectedEvent,
+  setSelectedEvent,
+  upcomingControls,
 }: EventCatalogProps) => {
-  const [selectedEvent, setSelectedEvent] = useState<IEvent | null>(null);
+  const logoByClub = useMemo(() => new Map(clubs.map((club) => [club.name, club.logo])), [clubs]);
+  const renderCard = (event: IEvent) => (
+    <EventCard
+      key={event._id.toString()}
+      event={event}
+      clubLogo={event.clubs?.map((name) => logoByClub.get(name)).find(Boolean)}
+      onClick={() => handleClickEvent(event)}
+    />
+  );
+  const upcoming = useBatches(upcomingEvents);
+  const past = useBatches(pastEvents);
 
   const handleClickEvent = (event: IEvent) => setSelectedEvent(event);
   const handleCloseModal = () => setSelectedEvent(null);
@@ -67,7 +110,7 @@ const Catalog = ({
           )}
           <div>
             <h2 className="events-section-title">Upcoming Events</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div className="events-grid">
               {[...Array(skeletonCount)].map((_, i) => (
                 <SkeletonCard key={i} />
               ))}
@@ -75,7 +118,7 @@ const Catalog = ({
           </div>
           <div>
             <h2 className="events-section-title">Past Events</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div className="events-grid">
               {[...Array(skeletonCount)].map((_, i) => (
                 <SkeletonCard key={i} />
               ))}
@@ -97,31 +140,25 @@ const Catalog = ({
 
             <div>
               <h2 className="events-section-title">Upcoming Events</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {upcomingEvents.map((event) => (
-                  <EventCard key={event._id.toString()} event={event} onClick={() => handleClickEvent(event)} />
-                ))}
-              </div>
+              {upcomingControls}
+              <div className="events-grid">{upcoming.shown.map(renderCard)}</div>
+              {!upcoming.done && <div ref={upcoming.sentinelRef} aria-hidden="true" />}
             </div>
           </>
         ) : (
           <div>
             <h2 className="events-section-title">Upcoming Events</h2>
-            <p className="events-empty-message">
-              No upcoming events found -- if you are a club officer, click the{" "}
-              <a href="/CreateUpdateEvent">Create Event</a> button!
-            </p>
+            {upcomingControls}
+            <p className="events-empty-message">No upcoming events found.</p>
           </div>
         )}
 
-        {pastEvents.length > 0 ? (
+        {/* Past events come after every upcoming one, so wait until those have all loaded. */}
+        {!upcoming.done ? null : pastEvents.length > 0 ? (
           <div>
             <h2 className="events-section-title">Past Events</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 opacity-60">
-              {pastEvents.map((event) => (
-                <EventCard key={event._id.toString()} event={event} onClick={() => handleClickEvent(event)} />
-              ))}
-            </div>
+            <div className="events-grid past">{past.shown.map(renderCard)}</div>
+            {!past.done && <div ref={past.sentinelRef} aria-hidden="true" />}
           </div>
         ) : (
           <div>

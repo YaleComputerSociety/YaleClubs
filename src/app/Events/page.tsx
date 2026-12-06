@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 
 import BackToTop from "@/components/BackToTop";
 import { HeaderSlot } from "@/components/catalog/HeaderSlots";
-import SignInRequired from "@/components/SignInRequired";
 import "@/app/display.css";
 import "./events-top.css";
 import SearchControlEvent from "@/components/events/catalog/SearchControlEvents";
@@ -14,10 +13,11 @@ import SearchBar from "@/components/search/SearchBar";
 import SearchPalette from "@/components/search/SearchPalette";
 import { useScrolledSearch } from "@/components/search/useScrolledSearch";
 import Catalog from "@/components/events/catalog/Catalog";
+import EventsResultsBar, { EventSort } from "@/components/events/catalog/EventsResultsBar";
+import EventFilters from "@/components/events/catalog/EventFilters";
 
-import { IEvent } from "@/lib/models/Event";
+import { IEvent, Tag } from "@/lib/models/Event";
 import { IClub } from "@/lib/models/Club";
-import CreateEventButton from "@/components/events/update/CreateEventButton";
 
 const useSkeletonCount = () => {
   const [skeletonCount, setSkeletonCount] = useState(8);
@@ -65,6 +65,15 @@ export default function EventsPage() {
   const [currentPastEvents, setCurrentPastEvents] = useState<IEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [featuredEvents, setFeaturedEvents] = useState<IEvent[]>([]);
+  const [selectedEvent, setSelectedEvent] = useState<IEvent | null>(null);
+  // Search and filters give upcoming events soonest first and past events latest first; A to Z re-sorts both.
+  const [sort, setSort] = useState<EventSort>("soonest");
+  const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
+  const [sortedUpcoming, sortedPast] = useMemo(() => {
+    if (sort !== "alphabetical") return [currentUpcomingEvents, currentPastEvents];
+    const byName = (a: IEvent, b: IEvent) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+    return [[...currentUpcomingEvents].sort(byName), [...currentPastEvents].sort(byName)];
+  }, [sort, currentUpcomingEvents, currentPastEvents]);
   const { isLoggedIn } = useAuth();
   const skeletonCount = useSkeletonCount();
 
@@ -133,22 +142,14 @@ export default function EventsPage() {
       }
     };
 
-    // Events are only served to signed-in users; skip the request (and its 401) until then.
-    if (isLoggedIn) fetchData();
+    // Events are public. Fetch again after signing in or out: club leader emails (which decide who
+    // sees Delete) only come back to signed-in users.
+    fetchData();
   }, [isLoggedIn]);
-
-  if (!isLoggedIn) {
-    return (
-      <SignInRequired
-        title="Sign in to see events"
-        description="Discover and join events happening around campus. Events are only visible to Yale students."
-      />
-    );
-  }
 
   return (
     <>
-      <main className="flex flex-col min-h-screen bg-white">
+      <main className="club-display events-page flex flex-col min-h-screen bg-white">
         <HeaderSlot name="actions">
           <SearchBar
             collapsible
@@ -171,27 +172,27 @@ export default function EventsPage() {
         <div className="flex-grow">
           <div className="flex flex-col w-full px-5 md:px-20">
             <section className="events-top" aria-label="Find events">
-              <div className="events-intro">
-                <div className="events-intro-copy">
-                  <h1>Events</h1>
-                </div>
-                <div className="events-create">
-                  <CreateEventButton />
-                </div>
+              <div className="browse-intro">
+                <h1>Events</h1>
+                <p>Finding upcoming campus events has never been easier</p>
               </div>
-
-              <div className="flex flex-col md:flex-row lg:flex-row items-center justify-between mb-0 md:mb-6">
-                <SearchControlEvent
-                  clubsForFilter={clubs}
-                  events={events}
-                  setCurrentUpcomingEvents={setCurrentUpcomingEvents}
-                  setCurrentPastEvents={setCurrentPastEvents}
-                  searchQuery={searchQuery}
-                  setSearchQuery={setSearchQuery}
-                  searchRowRef={searchRowRef}
-                  disableShortcut={!mainSearchVisible}
-                />
-              </div>
+              <SearchControlEvent
+                clubsForFilter={clubs}
+                events={events}
+                setCurrentUpcomingEvents={setCurrentUpcomingEvents}
+                setCurrentPastEvents={setCurrentPastEvents}
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                searchRowRef={searchRowRef}
+                disableShortcut={!mainSearchVisible}
+                selectedTag={selectedTag}
+                onLucky={() => {
+                  const now = Date.now();
+                  const upcoming = events.filter((event) => new Date(event.start).getTime() >= now);
+                  const candidates = upcoming.length ? upcoming : events;
+                  if (candidates.length) setSelectedEvent(candidates[Math.floor(Math.random() * candidates.length)]);
+                }}
+              />
             </section>
 
             {error && <div className="w-full p-4 mb-4 text-red-700 bg-red-100 rounded-lg">{error}</div>}
@@ -200,12 +201,25 @@ export default function EventsPage() {
               <Catalog
                 clubs={clubs}
                 featuredEvents={featuredEvents}
-                upcomingEvents={currentUpcomingEvents}
-                pastEvents={currentPastEvents}
+                upcomingEvents={sortedUpcoming}
+                pastEvents={sortedPast}
                 isLoading={isInitialLoading}
                 showFeatured={currentUpcomingEvents.length + currentPastEvents.length === events.length}
                 skeletonCount={skeletonCount}
                 isMobile={isMobile}
+                selectedEvent={selectedEvent}
+                setSelectedEvent={setSelectedEvent}
+                upcomingControls={
+                  <>
+                    <EventFilters selectedTag={selectedTag} setSelectedTag={setSelectedTag} />
+                    <EventsResultsBar
+                      shown={currentUpcomingEvents.length + currentPastEvents.length}
+                      total={events.length}
+                      sort={sort}
+                      setSort={setSort}
+                    />
+                  </>
+                }
               />
             </div>
           </div>

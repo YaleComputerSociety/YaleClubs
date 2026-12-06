@@ -15,7 +15,6 @@
   line-height: 1.7;
   color: #626872;
 }
-.profile-page .profile-create button,
 .profile-page .profile-action {
   display: inline-flex;
   align-items: center;
@@ -32,7 +31,6 @@
   transform: none;
   white-space: nowrap;
 }
-.profile-page .profile-create button:hover,
 .profile-page .profile-action:hover {
   background: #f5f5f9;
 }

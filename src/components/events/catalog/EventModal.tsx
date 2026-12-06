@@ -1,18 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  Maximize,
-  Minimize,
-  Pencil,
-  Trash2,
-  Calendar,
-  Clock,
-  MapPin,
-  Share2,
-  ExternalLink,
-} from "lucide-react";
+import { ArrowLeft, Maximize, Minimize, Trash2, Calendar, Clock, MapPin, Share2, ExternalLink } from "lucide-react";
 import axios from "axios";
 import type { IEvent } from "@/lib/models/Event";
 import type { ClubLeader, IClub } from "@/lib/models/Club";
@@ -84,10 +73,6 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
               </div>
               {canEdit && (
                 <div className="event-edit-row">
-                  <Link className="edit-btn" href={`/CreateUpdateEvent?eventId=${event._id.toString()}`}>
-                    <Pencil size={12} />
-                    Edit Event
-                  </Link>
                   <button
                     className="edit-btn event-delete"
                     onClick={async () => {
@@ -158,9 +143,25 @@ const EventModal = ({ event, associatedClubLeaders, onClose, associatedClubs }: 
                   </ul>
                   <div className="event-actions">
                     {event.registrationLink && (
-                      <Link className="event-action event-action-primary" href={event.registrationLink}>
+                      <Link
+                        className="event-action event-action-primary"
+                        href={event.registrationLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         <ExternalLink size={14} />
                         Register for Event
+                      </Link>
+                    )}
+                    {event.yaleConnectUrl && (
+                      <Link
+                        className={`event-action ${event.registrationLink ? "" : "event-action-primary"}`}
+                        href={event.yaleConnectUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ExternalLink size={14} />
+                        View on YaleConnect
                       </Link>
                     )}
                     <Link

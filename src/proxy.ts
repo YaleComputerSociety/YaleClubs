@@ -42,8 +42,9 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // For /api/clubs GET requests, we need to allow unauthenticated access
-  if (["/api/clubs"].includes(request.nextUrl.pathname) && request.method === "GET") {
+  // Listing clubs and events is public: GET /api/clubs and GET /api/events don't need a sign-in.
+  const path = request.nextUrl.pathname.replace(/\/$/, "");
+  if (["/api/clubs", "/api/events"].includes(path) && request.method === "GET") {
     const response = NextResponse.next();
 
     if (decodedToken) {
