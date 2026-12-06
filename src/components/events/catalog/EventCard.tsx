@@ -16,7 +16,8 @@ const EventCard = ({ event, onClick }: EventCardProps) => {
           alt="Event Flyer"
           fill
           className="rounded-xl object-cover"
-          priority
+          // Load when scrolled near, at the card's width: 1 column on phones, then 2, 3, 4.
+          sizes="(max-width: 639px) 100vw, (max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
         />
       </div>
 

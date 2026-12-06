@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import EventCard from "./EventCard";
 import FeaturedEventCard from "./FeaturedEventCard";
 import { IEvent } from "@/lib/models/Event";
@@ -15,6 +15,34 @@ interface EventCatalogProps {
   showFeatured: boolean;
   skeletonCount: number;
   isMobile: boolean;
+}
+
+const BATCH_SIZE = 24;
+
+/**
+ * Shows a long list in batches: the first BATCH_SIZE items, then another batch each time
+ * the returned sentinel element nears the viewport. Starts over when the list changes.
+ */
+function useBatches<T>(items: T[]) {
+  const [count, setCount] = useState(BATCH_SIZE);
+  const [sentinel, sentinelRef] = useState<HTMLElement | null>(null);
+  useEffect(() => setCount(BATCH_SIZE), [items]);
+  useEffect(() => {
+    if (!sentinel) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setCount(Infinity);
+      return;
+    }
+    // Re-created after every batch, so a sentinel that is still on screen loads the next one too.
+    const observer = new IntersectionObserver(
+      ([entry]) => entry.isIntersecting && setCount((current) => current + BATCH_SIZE),
+      { rootMargin: "800px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [sentinel, count]);
+  const shown = items.slice(0, count);
+  return { shown, done: shown.length >= items.length, sentinelRef };
 }
 
 const SkeletonCard = () => (
@@ -52,6 +80,8 @@ const Catalog = ({
   isMobile,
 }: EventCatalogProps) => {
   const [selectedEvent, setSelectedEvent] = useState<IEvent | null>(null);
+  const upcoming = useBatches(upcomingEvents);
+  const past = useBatches(pastEvents);
 
   const handleClickEvent = (event: IEvent) => setSelectedEvent(event);
   const handleCloseModal = () => setSelectedEvent(null);
@@ -98,10 +128,11 @@ const Catalog = ({
             <div>
               <h2 className="events-section-title">Upcoming Events</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {upcomingEvents.map((event) => (
+                {upcoming.shown.map((event) => (
                   <EventCard key={event._id.toString()} event={event} onClick={() => handleClickEvent(event)} />
                 ))}
               </div>
+              {!upcoming.done && <div ref={upcoming.sentinelRef} aria-hidden="true" />}
             </div>
           </>
         ) : (
@@ -114,14 +145,16 @@ const Catalog = ({
           </div>
         )}
 
-        {pastEvents.length > 0 ? (
+        {/* Past events come after every upcoming one, so wait until those have all loaded. */}
+        {!upcoming.done ? null : pastEvents.length > 0 ? (
           <div>
             <h2 className="events-section-title">Past Events</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 opacity-60">
-              {pastEvents.map((event) => (
+              {past.shown.map((event) => (
                 <EventCard key={event._id.toString()} event={event} onClick={() => handleClickEvent(event)} />
               ))}
             </div>
+            {!past.done && <div ref={past.sentinelRef} aria-hidden="true" />}
           </div>
         ) : (
           <div>
