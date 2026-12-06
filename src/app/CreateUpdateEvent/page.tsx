@@ -4,6 +4,7 @@ import React, { useEffect, useState, Suspense } from "react";
 import { dbDateToFrontendDate, objectToFormData } from "@/lib/utils";
 
 import { IEvent, IEventInput, Tag } from "@/lib/models/Event";
+import SignInRequired from "@/components/SignInRequired";
 import "@/app/display.css";
 import "@/app/supporting-pages.css";
 import AddFlyerSection from "@/components/events/update/AddFlyerSection";
@@ -284,6 +285,16 @@ const CreateUpdateEventPage = () => {
   useEffect(() => {
     handleChange("tags", selectedTags);
   }, [selectedTags, handleChange]);
+
+  // Editing needs a Yale sign-in; show the sign-in screen instead of a spinner that never resolves.
+  if (!isLoggedIn) {
+    return (
+      <SignInRequired
+        title="Sign in to manage events"
+        description="Club leaders can create and edit events after signing in."
+      />
+    );
+  }
 
   if (isLoading) {
     return (
