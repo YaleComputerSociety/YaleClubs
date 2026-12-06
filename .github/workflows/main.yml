@@ -5,6 +5,12 @@ on:
     branches:
       - main
 
+# One deploy at a time: a merge made while a deploy is running waits for it instead of failing.
+# If several merges queue up, GitHub keeps only the newest waiting run, which deploys the latest main.
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -20,15 +26,41 @@ jobs:
           ssh-keyscan -H 45.55.236.241 >> ~/.ssh/known_hosts
 
       - name: Deploy to DigitalOcean Droplet
+        # Builds in a separate checkout so the live site keeps serving the old build, then swaps the
+        # new .next in and restarts. If the build fails, the live site is left untouched.
         run: |
           ssh root@45.55.236.241 << 'EOF'
               set -e
               export NVM_DIR="/root/.nvm"
               [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
               export PATH=$NVM_DIR/versions/node/v18.20.7/bin:$PATH
-              cd /var/www/YaleClubs
-              git pull origin main
+              LIVE=/var/www/YaleClubs
+              BUILD=/var/www/YaleClubs-build
+
+              # 1. Build the latest main in the build checkout (created on the first run).
+              if [ ! -d "$BUILD/.git" ]; then
+                git clone "$(git -C "$LIVE" remote get-url origin)" "$BUILD"
+              fi
+              cd "$BUILD"
+              git fetch origin main
+              git checkout --force --detach FETCH_HEAD
+              SHA=$(git rev-parse HEAD)
+              cp "$LIVE/.env.prod" .env.prod
               npm install
+              rm -rf .next
               NODE_OPTIONS="--max-old-space-size=1024" npm run build --workers=1
+
+              # 2. The build worked: bring the live checkout to the same commit and dependencies.
+              cd "$LIVE"
+              git fetch origin main
+              git merge --ff-only "$SHA"
+              npm install
+
+              # 3. Swap the new build in and restart. The old build is kept until the restart is done.
+              rm -rf .next.new .next.old
+              mv "$BUILD/.next" .next.new
+              [ -d .next ] && mv .next .next.old
+              mv .next.new .next
               pm2 restart all
+              rm -rf .next.old
           EOF
