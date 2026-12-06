@@ -126,20 +126,18 @@ const FilterModal = ({
       className="filter-sidebar"
       aria-label="Club filters"
     >
-      <div className="filter-sidebar-toggle">
-        <button
-          onClick={onClose}
-          aria-label={mobile ? "Close filters" : "Hide filters"}
-          aria-expanded="true"
-          aria-controls={mobile ? "mobile-browse-filters" : "browse-filters"}
-        >
-          {mobile ? (
+      {mobile && (
+        <div className="filter-sidebar-toggle">
+          <button
+            onClick={onClose}
+            aria-label="Close filters"
+            aria-expanded="true"
+            aria-controls="mobile-browse-filters"
+          >
             <X size={22} aria-hidden="true" />
-          ) : (
-            <Image src="/assets/filters/sidebar.svg" alt="" width={24} height={24} />
-          )}
-        </button>
-      </div>
+          </button>
+        </div>
+      )}
       <div className="filter-sidebar-heading">
         <div>
           <h2>Filters</h2>
