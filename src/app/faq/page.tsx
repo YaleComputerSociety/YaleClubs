@@ -1,99 +1,87 @@
-"use client";
-
 import Dropdown from "@/components/faq/Dropdown";
-import Header from "@/components/Header";
-import Link from "next/link";
+import { FEEDBACK_FORM_URL } from "@/lib/links";
+import "@/app/display.css";
+import "@/app/supporting-pages.css";
+
+const sections = [
+  {
+    title: "About Us",
+    faqs: [
+      {
+        question: "What is YaleClubs?",
+        answer: "YaleClubs is a platform for Yale students to learn more about the clubs and organizations on campus.",
+      },
+      {
+        question: "Who runs YaleClubs?",
+        answer: "YaleClubs is run by a small team of volunteers within the Yale Computer Society.",
+        links: [
+          { label: "Team", url: "/about" },
+          { label: "Yale Computer Society", url: "https://yalecomputersociety.org/" },
+        ],
+      },
+      {
+        question: "What is the problem with club finding currently / Why YaleClubs?",
+        answer: "Other resources are difficult to traverse and lack updated information for unofficial clubs at Yale.",
+      },
+    ],
+  },
+  {
+    title: "Using YaleClubs",
+    faqs: [
+      {
+        question: "Who can use YaleClubs?",
+        answer:
+          "The YaleClubs catalog of organizations is publicly accessible; however, only Yale students can view the associated events.",
+      },
+      {
+        question: "Where can I submit feedback or bugs?",
+        answer:
+          "If you have a suggestion or find a bug, please submit our General Feedback Form. We'll be in touch as soon as possible.",
+        links: [{ label: "General Feedback Form", url: FEEDBACK_FORM_URL }],
+      },
+      {
+        question: "How can I contribute?",
+        answer:
+          "The YaleClubs website is open-source and available at our GitHub Repository. If you'd like to join the team, apply to the Yale Computer Society.",
+        links: [
+          { label: "GitHub Repository", url: "https://github.com/YaleComputerSociety/yaleclubs" },
+          { label: "Yale Computer Society", url: "https://yalecomputersociety.org/join" },
+        ],
+      },
+      {
+        question: "Do you have a privacy policy?",
+        answer: "You can find our Privacy Policy here.",
+        links: [{ label: "Privacy Policy", url: "/privacy-policy" }],
+      },
+    ],
+  },
+];
 
 export default function FAQ() {
-  const sections = [
-    {
-      title: "About Us",
-      faqs: [
-        {
-          question: "What is YaleClubs?",
-          answer:
-            "YaleClubs is a platform for Yale students to learn more about the clubs and organizations on campus.",
-        },
-        {
-          question: "Who runs YaleClubs?",
-          answer: "YaleClubs is run by a small team of volunteers within the Yale Computer Society.",
-          links: [
-            { label: "Team", url: "/about" },
-            {
-              label: "Yale Computer Society",
-              url: "https://yalecomputersociety.org/",
-            },
-          ],
-        },
-        {
-          question: "What is the problem with club finding currently / Why YaleClubs?",
-          answer: "Other resources are difficult to traverse and lack updated information for unoffical clubs at Yale",
-        },
-      ],
-    },
-    {
-      title: "Using YaleClubs",
-      faqs: [
-        {
-          question: "Who can use YaleClubs?",
-          answer:
-            "The YaleClubs catalog of organizations is a publicly accessibl, however only Yale students can view the associated events. ",
-        },
-        {
-          question: "Where can I submit feedback or bugs?",
-          answer:
-            "If you have a suggestion or find a bug, please submit our general feedback form. We'll be in touch as soon as possible.",
-          links: [{ label: "General Feedback Form", url: "https://yaleclubs.canny.io/" }],
-        },
-        {
-          question: "How can I contribute?",
-          answer:
-            "The YaleClubs website is open-source and available at our Github repository. If you'd like to join the team, apply to the Yale Computer Society.",
-          links: [
-            {
-              label: "Github Repository",
-              url: "https://github.com/YaleComputerSociety/yaleims",
-            },
-            {
-              label: "Yale Computer Society",
-              url: "https://yalecomputersociety.org/join",
-            },
-          ],
-        },
-        {
-          question: "Do you have a privacy policy?",
-          answer: "You can find our privacy policy here.",
-          links: [{ label: "Privacy Policy", url: "/privacy-policy" }],
-        },
-      ],
-    },
-  ];
-
   return (
-    <>
-      <Header />
-      <div className="min-h-screen py-8 px-4 sm:px-10">
-        <div className="max-w-3xl mx-auto mt-10">
-          <h1 className="text-lg sm:text-3xl font-bold text-center mb-2 sm:mb-6">Frequently Asked Questions</h1>
-          <p className="text-center mb-3">
+    <div className="club-display supporting-page info-page">
+      <main className="supporting-content">
+        <header className="info-intro">
+          <h1 className="info-title">Frequently Asked Questions</h1>
+          <p className="info-lede">
             Have another question?{" "}
-            <Link className="text-blue-500" href="https://yaleims.canny.io" target="_blank">
+            <a className="supporting-link" href={FEEDBACK_FORM_URL} target="_blank" rel="noopener noreferrer">
               Contact us
-            </Link>
+            </a>
             .
           </p>
-          {sections.map((section, index) => (
-            <div key={index} className="mb-8">
-              <h2 className="text-lg sm:text-2xl font-semibold mb-4">{section.title}</h2>
-              <div className="space-y-4 ml-5">
-                {section.faqs.map((faq, i) => (
-                  <Dropdown key={i} question={faq.question} answer={faq.answer} links={faq.links || []} />
-                ))}
-              </div>
+        </header>
+        {sections.map((section) => (
+          <section key={section.title} className="info-section">
+            <h2 className="info-section-title">{section.title}</h2>
+            <div className="faq-list">
+              {section.faqs.map((faq) => (
+                <Dropdown key={faq.question} question={faq.question} answer={faq.answer} links={faq.links || []} />
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
-    </>
+          </section>
+        ))}
+      </main>
+    </div>
   );
 }

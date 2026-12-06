@@ -1,13 +1,11 @@
 "use client";
 
+import SignInRequired from "@/components/SignInRequired";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import Header from "@/components/catalog/DisplayHeader";
 import "@/app/display.css";
 import "@/app/supporting-pages.css";
 import { useAuth } from "@/contexts/AuthContext";
-import { casSignInHref } from "@/lib/devLogin";
 
 interface ClubAnalytics {
   clubId: string;
@@ -19,7 +17,6 @@ interface ClubAnalytics {
 
 export default function AnalyticsPage() {
   const { isLoggedIn } = useAuth();
-  const pathname = usePathname();
   const [clubs, setClubs] = useState<ClubAnalytics[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,23 +47,15 @@ export default function AnalyticsPage() {
 
   if (!isLoggedIn) {
     return (
-      <div className="club-display supporting-page analytics-page">
-        <Header />
-        <main className="supporting-content analytics-sign-in">
-          <div className="analytics-sign-in-card">
-            <p className="analytics-sign-in-title">Log in to view analytics.</p>
-            <a href={casSignInHref(pathname)} className="supporting-button">
-              Sign In
-            </a>
-          </div>
-        </main>
-      </div>
+      <SignInRequired
+        title="Sign in to see analytics"
+        description="Club leaders can see how many people view and follow their clubs."
+      />
     );
   }
 
   return (
     <div className="club-display supporting-page analytics-page">
-      <Header />
       <main className="supporting-content">
         <div className="analytics-content">
           <div className="analytics-heading">

@@ -264,3 +264,226 @@
     animation-duration: 2s;
   }
 }
+
+/* Informational pages (FAQ, privacy policy, status pages) share the About page's type and spacing. */
+.info-page .supporting-content {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  max-width: 1440px;
+  padding: 80px;
+  font-family: "Sen", var(--font);
+  color: #212023;
+}
+.info-page .info-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.info-page .info-title {
+  font-family: "Neue Regrade", var(--font);
+  font-size: 64px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: #212023;
+}
+.info-page .info-lede {
+  font-size: 18px;
+  line-height: 22px;
+  color: #615f68;
+}
+.info-page .info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.info-page .info-section-title {
+  font-family: "Neue Regrade", var(--font);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.info-page .supporting-link {
+  color: #6122fb;
+}
+
+/* FAQ accordion */
+.info-page .faq-list {
+  max-width: 960px;
+  border-top: 1px solid var(--line);
+}
+.info-page .faq-item {
+  border-bottom: 1px solid var(--line);
+}
+.info-page .faq-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 22px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 18px;
+  line-height: 24px;
+  color: #212023;
+}
+.info-page .faq-question:hover,
+.info-page .faq-item.open .faq-question {
+  color: #6122fb;
+}
+.info-page .faq-question svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.info-page .faq-answer {
+  padding: 0 4px 22px;
+  max-width: 760px;
+  font-size: 16px;
+  line-height: 24px;
+  color: #4d4e51;
+}
+
+/* Privacy policy */
+.info-page .policy {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 860px;
+}
+.info-page .policy section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.info-page .policy h2 {
+  font-family: "Neue Regrade", var(--font);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.info-page .policy p,
+.info-page .policy li {
+  font-size: 16px;
+  line-height: 24px;
+  color: #4d4e51;
+}
+.info-page .policy ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 20px;
+  list-style: disc;
+}
+.info-page .policy strong {
+  font-weight: 600;
+  color: #212023;
+}
+
+/* Status pages (404, missing club, loading) */
+.info-page .status-content {
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+.info-page .status-mark {
+  width: 72px;
+  height: auto;
+  margin-bottom: 8px;
+}
+.info-page .status-code {
+  font-family: "Neue Regrade", var(--font);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #6122fb;
+}
+.info-page .status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.info-page .status-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid #e3e4e5;
+  border-radius: 22px;
+  background: #fff;
+  font-size: 16px;
+  color: #212023;
+  text-decoration: none;
+}
+.info-page .status-button:hover {
+  background: #f5f5f9;
+}
+.info-page .status-button.primary {
+  border-color: #6122fb;
+  background: #6122fb;
+  color: #fff;
+}
+.info-page .status-button.primary:hover {
+  background: #5019d9;
+}
+.info-page .status-spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line);
+  border-top-color: #6122fb;
+  border-radius: 50%;
+  animation: analytics-spin 0.8s linear infinite;
+}
+
+@media (max-width: 700px) {
+  .info-page .supporting-content {
+    gap: 32px;
+    padding: 32px 20px 56px;
+  }
+  .info-page .info-title {
+    font-size: 40px;
+  }
+  .info-page .info-lede {
+    font-size: 16px;
+  }
+  .info-page .info-section-title {
+    font-size: 26px;
+    line-height: 32px;
+  }
+  .info-page .faq-question {
+    padding-block: 18px;
+    font-size: 16px;
+  }
+  .info-page .faq-answer {
+    font-size: 15px;
+  }
+}
+.info-page .status-content .info-title {
+  font-size: 48px;
+}
+.info-page .status-content .info-lede {
+  max-width: 520px;
+}
+.info-page .status-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: #f3f1fc;
+  color: #6122fb;
+}
+@media (max-width: 700px) {
+  .info-page .status-content .info-title {
+    font-size: 34px;
+  }
+}

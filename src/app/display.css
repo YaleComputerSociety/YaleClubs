@@ -1183,7 +1183,7 @@
   z-index: 60;
 }
 .club-display .club-dialog {
-  position: relative;
+  position: fixed;
   width: min(1120px, calc(100vw - 2rem));
   height: min(90dvh, 1000px);
   border-radius: 16px;
@@ -1400,8 +1400,8 @@
   flex: 1;
   min-width: 0;
 }
-.club-display .header-search,
-.club-display .mobile-browse-tools,
+.club-display .mobile-filter-button,
+.club-display .nav-link.mobile-tab,
 .club-display .browse-intro {
   display: none;
 }
@@ -1420,41 +1420,6 @@
   .club-display .nav-left {
     gap: 0;
   }
-  .club-display .header-search {
-    display: flex;
-    align-items: center;
-    width: 38px;
-    flex-shrink: 0;
-  }
-  .club-display .mobile-search-toggle {
-    display: grid;
-    place-items: center;
-    flex: 0 0 38px;
-    height: 38px;
-  }
-  .club-display .header-search .search {
-    display: none;
-    flex: 1;
-    min-width: 0;
-    height: 52px;
-    padding-inline: 10px;
-    background: white;
-  }
-  .club-display .header-search .search:focus-within,
-  .club-display .header-search input:focus-visible {
-    outline: none;
-  }
-  .club-display .header-search.expanded .search {
-    position: absolute;
-    top: 100%;
-    right: 16px;
-    display: flex;
-    width: min(360px, calc(100vw - 32px));
-    border: 1px solid var(--line);
-    border-radius: 0 0 6px 6px;
-    box-shadow: 0 3px 6px #0001;
-  }
-  .club-display .header-search kbd,
   .club-display .desktop-search {
     display: none;
   }
@@ -1472,25 +1437,6 @@
   }
   .club-display .browse-intro p {
     font-size: 13px;
-  }
-  .club-display .mobile-browse-tools {
-    display: flex;
-  }
-  .club-display .mobile-browse-tools button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    font-size: 13px;
-  }
-  .club-display .browse-results .search-control {
-    justify-content: flex-end;
-    padding: 0 0 12px;
-    margin-top: -44px;
-    margin-left: auto;
-    width: fit-content;
-    max-width: 60%;
-    background: transparent;
   }
   .club-display .search-control .lucky {
     min-height: 44px;
@@ -1587,11 +1533,335 @@
   .club-display.discover-page .browse-layout {
     padding-top: 0;
   }
-  .club-display.discover-page .browse-results .search-control {
-    padding-top: 14px;
-    position: sticky;
-    top: var(--nav-h, 56px);
-    z-index: 30;
-    background: var(--surface);
+}
+
+/* Discover introduction and in-flow search. */
+.club-display.discover-page .browse-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-top: 24px;
+  margin-bottom: 24px;
+}
+.club-display.discover-page .browse-intro h1 {
+  margin: 0;
+  font-family: "Neue Regrade", var(--font);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 40px;
+  line-height: 50px;
+  letter-spacing: -0.04em;
+  color: #212023;
+}
+.club-display.discover-page .browse-intro p {
+  margin: 0;
+  font-family: "Sen", sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 22px;
+  color: #615f68;
+}
+.club-display.discover-page .browse-results .search-control {
+  position: static;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 24px;
+  gap: 24px;
+  background: transparent;
+}
+.club-display.discover-page .desktop-search {
+  display: block;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.club-display.discover-page .desktop-search .search {
+  width: 100%;
+  height: 58px;
+  padding: 16px;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid #e3e4e5;
+  border-radius: 32px;
+  box-shadow: 0 0 4px rgba(186, 188, 191, 0.05);
+  color: #615f68;
+}
+.club-display.discover-page .desktop-search input {
+  font-family: "Sen", sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 19px;
+  letter-spacing: -0.04em;
+}
+.club-display.discover-page .desktop-search input::placeholder {
+  color: #615f68;
+  opacity: 1;
+}
+.club-display.discover-page .desktop-search .search > svg {
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  flex-shrink: 0;
+}
+.club-display.discover-page .search-control .lucky {
+  font-family: "Cooper Lt BT", "Source Serif 4", Georgia, serif;
+}
+@media (max-width: 700px) {
+  .club-display.discover-page .browse-intro h1 {
+    font-size: 32px;
+    line-height: 40px;
   }
+  .club-display.discover-page .browse-results .search-control {
+    gap: 12px;
+  }
+  .club-display.discover-page .desktop-search {
+    flex-basis: 100%;
+  }
+}
+
+/* Search row actions: Filters (mobile only) shares a line with "I'm feeling lucky". */
+.club-display .search-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+@media (max-width: 700px) {
+  .club-display .search-actions {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .club-display .mobile-filter-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    color: #111;
+  }
+}
+
+/* Header search: appears once the in-page search scrolls away; expands into a panel under the header. */
+.club-display .header-search {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  animation: header-search-in 160ms ease-out;
+}
+.club-display .mobile-search-toggle {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #444a52;
+  cursor: pointer;
+}
+.club-display .mobile-search-toggle:hover {
+  background: #f1f2f4;
+}
+.club-display .mobile-search-toggle:focus-visible {
+  outline: 2px solid #6122fb;
+  outline-offset: 2px;
+}
+.club-display .header-search .search,
+.club-display .header-search.concealed {
+  display: none;
+}
+.club-display .header-search.expanded .search {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, calc(100vw - 32px));
+  height: 52px;
+  padding-inline: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  box-shadow: 0 6px 20px #0000001a;
+  font-family: "Sen", sans-serif;
+  color: #615f68;
+}
+.club-display .header-search .search .search-input-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.club-display .header-search .search input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+}
+.club-display .header-search kbd {
+  display: none;
+}
+@keyframes header-search-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .club-display .header-search {
+    animation: none;
+  }
+}
+
+/* Mobile header: brand bar (logo, About, search, account) above a tab row (Discover, Events). */
+@media (max-width: 700px) {
+  .club-display {
+    --nav-h: 113px;
+  }
+  .club-display .nav-inner {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    grid-template-rows: 60px 52px;
+    align-items: center;
+    column-gap: 24px;
+    row-gap: 0;
+    padding-inline: 20px;
+  }
+  .club-display .nav-left {
+    display: contents;
+  }
+  .club-display .nav .nav-logo {
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: start;
+    padding: 0;
+  }
+  .club-display .nav-brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .club-display .nav-right {
+    grid-row: 1;
+    grid-column: 2 / -1;
+    justify-self: end;
+    gap: 4px;
+  }
+  .club-display .nav-left .nav-link {
+    grid-row: 2;
+    align-self: stretch;
+    gap: 5px;
+    padding: 0;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    font-size: 15px;
+  }
+  .club-display .nav-left .nav-link:hover {
+    background: none;
+  }
+  .club-display .nav-left .nav-link.active {
+    border-bottom-color: currentColor;
+  }
+  .club-display .nav-left .nav-link svg {
+    width: 18px;
+    height: 18px;
+  }
+  .club-display .nav-left .nav-label {
+    display: inline;
+  }
+  .club-display .nav-left .nav-link.mobile-tab {
+    display: inline-flex;
+  }
+  .club-display .header-search.expanded .search {
+    top: calc(100% + 8px);
+  }
+}
+
+/* The header search is a mobile control; desktop uses the ⌘K search palette instead. */
+@media (min-width: 701px) {
+  .club-display .header-search {
+    display: none;
+  }
+}
+
+/* ⌘K search palette: centered over the page; Esc or a backdrop click closes it. */
+.search-palette {
+  position: fixed;
+  inset: 18vh 0 auto;
+  width: min(640px, calc(100vw - 48px));
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 32px;
+  background: transparent;
+  overflow: visible;
+}
+.search-palette::backdrop {
+  background: rgba(17, 17, 20, 0.28);
+  animation: search-palette-fade 140ms ease-out;
+}
+.search-palette[open] .search {
+  animation: search-palette-in 160ms ease-out;
+}
+.search-palette .search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 64px;
+  padding: 0 22px;
+  background: #fff;
+  border: 1px solid #e3e4e5;
+  border-radius: 32px;
+  box-shadow: 0 18px 48px rgba(17, 17, 20, 0.22);
+  font-family: "Sen", sans-serif;
+  color: #615f68;
+}
+.search-palette input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 18px;
+  color: #212023;
+}
+.search-palette input::placeholder {
+  color: #615f68;
+  opacity: 1;
+}
+.search-palette kbd {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f1f2f4;
+  font-family: inherit;
+  font-size: 12px;
+  color: #615f68;
+}
+@keyframes search-palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+@keyframes search-palette-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-palette::backdrop,
+  .search-palette[open] .search {
+    animation: none;
+  }
+}
+
+/* Page controls portaled into the shared header (see HeaderSlots) sit inline with the nav items. */
+.club-display .header-slot {
+  display: contents;
+}
+.club-display.site-header {
+  flex-shrink: 0;
 }

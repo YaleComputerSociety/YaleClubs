@@ -2,7 +2,9 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { IClub, IClubInput, Category, Affiliation, ClubLeader, Intensity, School } from "@/lib/models/Club";
-import Header from "@/components/Header";
+import SignInRequired from "@/components/SignInRequired";
+import "@/app/display.css";
+import "@/app/supporting-pages.css";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import EditableImageSection from "@/components/update/EditImage";
@@ -270,14 +272,21 @@ const UpdatePage = () => {
     }
   };
 
+  // Editing needs a Yale sign-in; show the sign-in screen instead of a spinner that never resolves.
+  if (!isLoggedIn) {
+    return (
+      <SignInRequired
+        title="Sign in to edit your club"
+        description="Club leaders can update their club’s details after signing in."
+      />
+    );
+  }
+
   if (isLoading) {
     return (
-      <div className="flex flex-col min-h-screen h-screen">
-        <Header />
-        <main className="flex-grow bg-gray-100 flex items-center justify-center">
-          <div className="bg-white rounded-lg shadow-md p-6 text-center">
-            <p className="text-xl font-semibold text-gray-700">Loading...</p>
-          </div>
+      <div className="club-display supporting-page info-page">
+        <main className="supporting-content status-content" aria-busy="true">
+          <div className="status-spinner" role="status" aria-label="Loading" />
         </main>
       </div>
     );
@@ -285,13 +294,15 @@ const UpdatePage = () => {
 
   if (!club) {
     return (
-      <div className="flex flex-col min-h-screen h-screen">
-        <Header />
-        <main className="flex-grow bg-gray-100 flex items-center justify-center">
-          <div className="bg-white rounded-lg shadow-md p-6 text-center">
-            <Link href="/" className="text-xl font-semibold text-blue-600 hover:text-blue-500">
-              <p>Having trouble finding the club</p>
-              <p>Go back to the home page.</p>
+      <div className="club-display supporting-page info-page">
+        <main className="supporting-content status-content">
+          <h1 className="info-title">Club not found</h1>
+          <p className="info-lede">
+            We’re having trouble finding this club. It may have been removed, or the link is wrong.
+          </p>
+          <div className="status-actions">
+            <Link href="/" className="status-button primary">
+              Browse clubs
             </Link>
           </div>
         </main>
@@ -301,8 +312,7 @@ const UpdatePage = () => {
 
   return (
     <>
-      <div className="flex flex-col">
-        <Header />
+      <div className="club-display flex flex-col">
         <main className="flex-grow flex py-6 justify-center mt-12">
           <div className="bg-gray-100 rounded-lg shadow-md p-8 w-full max-w-6xl h-full">
             <div className="flex items-center justify-between px-0 mb-4 mt">
