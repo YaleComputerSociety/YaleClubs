@@ -82,10 +82,10 @@
   align-items: center;
   justify-content: center;
   vertical-align: middle;
-  width: 30px;
+  width: auto;
   height: 30px;
-  margin-right: 4px;
-  border: 1px solid var(--line);
+  margin: 0;
+  padding: 0;
   border-radius: 6px;
 }
 .supporting-page .team-card a:hover {

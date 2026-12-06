@@ -73,11 +73,11 @@ const teamMembers = [
     github: "https://github.com/Ragyudy",
   },
   {
-    name: "Lauren Lee",
-    role: "Developer",
-    headshot: "/assets/people/lauren.jpg",
-    linkedin: "https://www.linkedin.com/in/laurenwylee/",
-    github: "https://github.com/laurenwylee",
+    name: "Helen Huang",
+    role: "Product Designer",
+    headshot: "/assets/people/helen.jpg",
+    website: "https://www.helens.design/",
+    linkedin: "https://www.linkedin.com/in/hailuen",
   },
   {
     name: "Milind Kapadiya",
@@ -86,11 +86,6 @@ const teamMembers = [
     website: "https://milindkapadiya.com",
     linkedin: "https://www.linkedin.com/in/milind-kapadiya/",
     github: "https://github.com/milindkapadiya-ctrl",
-  },
-  {
-    name: "Vihaan Sondhi",
-    role: "Developer",
-    headshot: "/assets/people/vihaan.jpg",
   },
   {
     name: "Enisse Ndikumana",
@@ -111,11 +106,9 @@ const teamMembers = [
     github: "https://github.com/sbreger11",
   },
   {
-    name: "Helen Huang",
-    role: "Product Designer",
-    headshot: "/assets/people/helen.jpg",
-    website: "https://www.helens.design/",
-    linkedin: "https://www.linkedin.com/in/hailuen",
+    name: "Vihaan Sondhi",
+    role: "Developer",
+    headshot: "/assets/people/vihaan.jpg",
   },
 ];
 
@@ -127,6 +120,13 @@ const previousTeamMembers = [
     headshot: "/assets/people/addison.jpg",
     linkedin: "https://www.linkedin.com/in/addisongoolsbee/",
     github: "https://github.com/addisongoolsbee",
+  },
+  {
+    name: "Lauren Lee",
+    role: "Developer",
+    headshot: "/assets/people/lauren.jpg",
+    linkedin: "https://www.linkedin.com/in/laurenwylee/",
+    github: "https://github.com/laurenwylee",
   },
   {
     name: "Ethan Mathieu",

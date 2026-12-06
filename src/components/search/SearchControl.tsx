@@ -1,22 +1,27 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import SearchBar from "./SearchBar";
+import BackToTop from "@/components/BackToTop";
 import DisplayHeader from "../catalog/DisplayHeader";
 import FilterModal from "./FilterModal";
 import { Affiliation, Category, IClub, School } from "@/lib/models/Club";
 import Trie from "./Trie";
 import Image from "next/image";
-import { ArrowUp, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { buildPreferenceScorer } from "@/lib/clubPreferences";
 
 interface SearchControlProps {
   children: React.ReactNode;
   resultCount: number;
   clubs: IClub[];
+  openedClubIds: string[];
+  setIsPersonalized: React.Dispatch<React.SetStateAction<boolean>>;
 
   setCurrentClubs: React.Dispatch<React.SetStateAction<IClub[]>>;
 
   setIsLoading: React.Dispatch<React.SetStateAction<boolean>>;
   followedClubs: string[];
+  preferenceFollowedClubs: string[];
   setSelectedClub: React.Dispatch<React.SetStateAction<IClub | null>>;
 }
 
@@ -24,9 +29,12 @@ const SearchControl = ({
   clubs,
   children,
   resultCount,
+  openedClubIds,
+  setIsPersonalized,
   setCurrentClubs,
   setIsLoading,
   followedClubs,
+  preferenceFollowedClubs,
   setSelectedClub,
 }: SearchControlProps) => {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -116,7 +124,6 @@ const SearchControl = ({
   const [searchKeyToClubName, setSearchKeyToClubName] = useState<Record<string, string[]>>({});
   const { isLoggedIn } = useAuth();
 
-  const [showBackToTop, setShowBackToTop] = useState(false);
   const filterToggleRef = useRef<HTMLButtonElement>(null);
   const activeCount =
     selectedSchools.length +
@@ -125,19 +132,17 @@ const SearchControl = ({
     selectedIntensity.length +
     selectedApplicationStatus.length +
     Number(showFollowedOnly);
-  useEffect(() => {
-    let previousY = window.scrollY;
-    let upwardDistance = 0;
-    const onScroll = () => {
-      const y = window.scrollY;
-      upwardDistance = y < previousY ? upwardDistance + previousY - y : 0;
-      if (y < 300 || y > previousY) setShowBackToTop(false);
-      else if (upwardDistance > 40) setShowBackToTop(true);
-      previousY = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const preferenceScores = useMemo(() => {
+    if (!isLoggedIn) return null;
+    const followedIds = new Set(preferenceFollowedClubs);
+    const openedIds = new Set(openedClubIds);
+    const scorer = buildPreferenceScorer(
+      clubs.filter((club) => followedIds.has(club._id.toString())),
+      clubs.filter((club) => openedIds.has(club._id.toString()) && !followedIds.has(club._id.toString())),
+    );
+    if (!scorer) return null;
+    return new Map(clubs.map((club) => [club._id.toString(), scorer(club)]));
+  }, [clubs, preferenceFollowedClubs, openedClubIds, isLoggedIn]);
 
   // Initialize Trie with club names and aliases along with a mapping for lookups.
   useEffect(() => {
@@ -239,16 +244,25 @@ const SearchControl = ({
       .filter((club) => (showFollowedOnly ? followedClubs.includes(club._id.toString()) : true));
 
     const sortedFilteredClubs = filteredClubs.sort((a, b) => {
+      if (preferenceScores) {
+        const difference =
+          (preferenceScores.get(b._id.toString()) ?? 0) - (preferenceScores.get(a._id.toString()) ?? 0);
+        if (difference !== 0) return difference;
+      }
       if (b.followers !== a.followers) {
         return b.followers - a.followers;
       }
       return a.name.toLowerCase().localeCompare(b.name.toLowerCase(), undefined, { sensitivity: "base" });
     });
 
+    setIsPersonalized(preferenceScores !== null);
     setCurrentClubs(sortedFilteredClubs);
     setIsLoading(false);
   }, [
     searchQuery,
+    openedClubIds,
+    isLoggedIn,
+    setIsPersonalized,
     selectedCategories,
     selectedSchools,
     selectedAffiliations,
@@ -261,6 +275,7 @@ const SearchControl = ({
     followedClubs,
     showFollowedOnly,
     searchKeyToClubName,
+    preferenceScores,
   ]);
 
   const filterPanel = (mobile: boolean) => (
@@ -345,21 +360,7 @@ const SearchControl = ({
           </div>
           {children}
         </div>
-        {showBackToTop && (
-          <button
-            className="browse-back-to-top"
-            onClick={() => {
-              window.scrollTo({
-                top: 0,
-                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-              });
-              setShowBackToTop(false);
-            }}
-          >
-            <ArrowUp size={18} aria-hidden="true" />
-            Back to top
-          </button>
-        )}
+        <BackToTop />
       </div>
       <dialog
         ref={mobileDialogRef}

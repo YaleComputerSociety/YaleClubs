@@ -5,6 +5,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import Providers from "./providers";
 import Footer from "@/components/Footer";
 import "@/components/footer.css";
+import "@/components/back-to-top.css";
 
 const geistSans = CustomFont({
   src: "../../public/fonts/GeistVF.woff",
