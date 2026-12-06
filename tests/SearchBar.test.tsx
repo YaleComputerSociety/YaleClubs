@@ -16,7 +16,7 @@ describe("SearchBar", () => {
   it("shows a static placeholder and accepts a query", () => {
     const setSearchQuery = jest.fn();
     render(<SearchBar searchQuery="" setSearchQuery={setSearchQuery} />);
-    const input = screen.getByPlaceholderText("Search Communities");
+    const input = screen.getByPlaceholderText("Find your community");
     fireEvent.change(input, { target: { value: "debate" } });
     expect(setSearchQuery).toHaveBeenCalledWith("debate");
   });

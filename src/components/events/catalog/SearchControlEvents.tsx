@@ -12,6 +12,13 @@ interface SearchControlProps {
   events: IEvent[];
   setCurrentUpcomingEvents: React.Dispatch<React.SetStateAction<IEvent[]>>;
   setCurrentPastEvents: React.Dispatch<React.SetStateAction<IEvent[]>>;
+  /** Controlled query, so the page can share it with the header search. Uncontrolled when omitted. */
+  searchQuery?: string;
+  setSearchQuery?: React.Dispatch<React.SetStateAction<string>>;
+  /** Receives the search row so the page can tell when it scrolls under the header. */
+  searchRowRef?: React.Ref<HTMLDivElement>;
+  /** Leave ⌘K to another search (the page's palette once this bar is off screen). */
+  disableShortcut?: boolean;
 }
 
 const SearchControlEvent = ({
@@ -19,10 +26,15 @@ const SearchControlEvent = ({
   clubsForFilter,
   setCurrentUpcomingEvents,
   setCurrentPastEvents,
+  searchQuery: controlledQuery,
+  setSearchQuery: setControlledQuery,
+  searchRowRef,
+  disableShortcut = false,
 }: SearchControlProps) => {
   const router = useRouter();
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    if (disableShortcut) return;
     const onKey = (event: KeyboardEvent) => {
       if (
         (event.metaKey || event.ctrlKey) &&
@@ -35,8 +47,10 @@ const SearchControlEvent = ({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
-  const [searchQuery, setSearchQuery] = useState("");
+  }, [disableShortcut]);
+  const [ownQuery, setOwnQuery] = useState("");
+  const searchQuery = controlledQuery ?? ownQuery;
+  const setSearchQuery = setControlledQuery ?? setOwnQuery;
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
   const [trie, setTrie] = useState<Trie | null>(null);
@@ -156,7 +170,7 @@ const SearchControlEvent = ({
 
   return (
     <div className="events-search-controls">
-      <div className="events-search-row">
+      <div ref={searchRowRef} className="events-search-row">
         <label className="events-search-field">
           <span className="events-search-icon">
             <Search size={16} aria-hidden="true" />
