@@ -17,7 +17,6 @@ import Catalog from "@/components/events/catalog/Catalog";
 
 import { IEvent } from "@/lib/models/Event";
 import { IClub } from "@/lib/models/Club";
-import CreateEventButton from "@/components/events/update/CreateEventButton";
 
 const useSkeletonCount = () => {
   const [skeletonCount, setSkeletonCount] = useState(8);
@@ -65,6 +64,7 @@ export default function EventsPage() {
   const [currentPastEvents, setCurrentPastEvents] = useState<IEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [featuredEvents, setFeaturedEvents] = useState<IEvent[]>([]);
+  const [selectedEvent, setSelectedEvent] = useState<IEvent | null>(null);
   const { isLoggedIn } = useAuth();
   const skeletonCount = useSkeletonCount();
 
@@ -148,7 +148,7 @@ export default function EventsPage() {
 
   return (
     <>
-      <main className="flex flex-col min-h-screen bg-white">
+      <main className="club-display events-page flex flex-col min-h-screen bg-white">
         <HeaderSlot name="actions">
           <SearchBar
             collapsible
@@ -171,27 +171,26 @@ export default function EventsPage() {
         <div className="flex-grow">
           <div className="flex flex-col w-full px-5 md:px-20">
             <section className="events-top" aria-label="Find events">
-              <div className="events-intro">
-                <div className="events-intro-copy">
-                  <h1>Events</h1>
-                </div>
-                <div className="events-create">
-                  <CreateEventButton />
-                </div>
+              <div className="browse-intro">
+                <h1>Events</h1>
+                <p>Finding upcoming campus events has never been easier</p>
               </div>
-
-              <div className="flex flex-col md:flex-row lg:flex-row items-center justify-between mb-0 md:mb-6">
-                <SearchControlEvent
-                  clubsForFilter={clubs}
-                  events={events}
-                  setCurrentUpcomingEvents={setCurrentUpcomingEvents}
-                  setCurrentPastEvents={setCurrentPastEvents}
-                  searchQuery={searchQuery}
-                  setSearchQuery={setSearchQuery}
-                  searchRowRef={searchRowRef}
-                  disableShortcut={!mainSearchVisible}
-                />
-              </div>
+              <SearchControlEvent
+                clubsForFilter={clubs}
+                events={events}
+                setCurrentUpcomingEvents={setCurrentUpcomingEvents}
+                setCurrentPastEvents={setCurrentPastEvents}
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                searchRowRef={searchRowRef}
+                disableShortcut={!mainSearchVisible}
+                onLucky={() => {
+                  const now = Date.now();
+                  const upcoming = events.filter((event) => new Date(event.start).getTime() >= now);
+                  const candidates = upcoming.length ? upcoming : events;
+                  if (candidates.length) setSelectedEvent(candidates[Math.floor(Math.random() * candidates.length)]);
+                }}
+              />
             </section>
 
             {error && <div className="w-full p-4 mb-4 text-red-700 bg-red-100 rounded-lg">{error}</div>}
@@ -206,6 +205,8 @@ export default function EventsPage() {
                 showFeatured={currentUpcomingEvents.length + currentPastEvents.length === events.length}
                 skeletonCount={skeletonCount}
                 isMobile={isMobile}
+                selectedEvent={selectedEvent}
+                setSelectedEvent={setSelectedEvent}
               />
             </div>
           </div>
