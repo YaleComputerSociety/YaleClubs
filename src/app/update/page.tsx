@@ -11,6 +11,7 @@ import {
   School,
   RecruitmentStatus,
 } from "@/lib/models/Club";
+import SignInRequired from "@/components/SignInRequired";
 import "@/app/display.css";
 import "@/app/supporting-pages.css";
 import { useSearchParams } from "next/navigation";
@@ -288,6 +289,16 @@ const UpdatePage = () => {
         });
     }
   };
+
+  // Editing needs a Yale sign-in; show the sign-in screen instead of a spinner that never resolves.
+  if (!isLoggedIn) {
+    return (
+      <SignInRequired
+        title="Sign in to edit your club"
+        description="Club leaders can update their club’s details after signing in."
+      />
+    );
+  }
 
   if (isLoading) {
     return (
