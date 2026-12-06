@@ -121,6 +121,14 @@ export default function DisplayHeader() {
                   >
                     Profile
                   </Link>
+                  <Link
+                    href="/my-apps"
+                    onClick={() => {
+                      if (profileMenuRef.current) profileMenuRef.current.open = false;
+                    }}
+                  >
+                    My Apps
+                  </Link>
                   <button
                     onClick={async () => {
                       if (profileMenuRef.current) profileMenuRef.current.open = false;

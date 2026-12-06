@@ -136,6 +136,9 @@ const Header = () => {
         <DropdownItem key="profile" className={itemClassName}>
           <Link href="/Profile">Profile</Link>
         </DropdownItem>
+        <DropdownItem key="my-apps" href="/my-apps" className={itemClassName}>
+          My Apps
+        </DropdownItem>
         <DropdownItem key="signout" className={itemClassName} onPress={onSignOut}>
           Sign Out
         </DropdownItem>
