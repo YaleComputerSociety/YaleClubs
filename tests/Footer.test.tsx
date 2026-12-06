@@ -18,17 +18,16 @@ jest.mock("next/image", () => {
 import Footer from "../src/components/Footer";
 
 describe("Footer", () => {
-  it("renders the YaleClubs logo and brand name", () => {
+  it("renders the logo, tagline, and YaleClubs wordmark", () => {
     render(<Footer />);
     expect(screen.getByAltText("Logo")).toBeInTheDocument();
-    expect(screen.getByText("YaleClubs")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Find your community" })).toBeInTheDocument();
+    expect(screen.getByAltText("YaleClubs")).toHaveAttribute("src", "/assets/yaleclubs-wordmark.svg");
   });
 
   it("renders the logo link pointing to home", () => {
     render(<Footer />);
-    const brandText = screen.getByText("YaleClubs");
-    const homeLink = brandText.closest("a");
-    expect(homeLink).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "YaleClubs home" })).toHaveAttribute("href", "/");
   });
 
   it("renders the Yale Computer Society link", () => {
@@ -47,14 +46,15 @@ describe("Footer", () => {
   it("renders the current year in the copyright notice", () => {
     render(<Footer />);
     const year = new Date().getFullYear().toString();
-    expect(screen.getByText(`YaleClubs © ${year}`)).toBeInTheDocument();
+    expect(screen.getByText(`© ${year} YaleClubs`)).toBeInTheDocument();
   });
 
-  it("renders Explore section with Events and Catalog links", () => {
+  it("renders Explore section with Browse, Events, and Analytics links", () => {
     render(<Footer />);
     expect(screen.getByRole("heading", { name: "Explore" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Browse" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Events" })).toHaveAttribute("href", "/Events");
-    expect(screen.getByRole("link", { name: "Catalog" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("href", "/analytics");
   });
 
   it("renders Support section with FAQ, Privacy Policy, and Feedback links", () => {
@@ -62,7 +62,10 @@ describe("Footer", () => {
     expect(screen.getByRole("heading", { name: "Support" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "FAQ" })).toHaveAttribute("href", "/faq");
     expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy-policy");
-    expect(screen.getByRole("link", { name: "Feedback" })).toHaveAttribute("href", "https://yaleclubs.canny.io");
+    expect(screen.getByRole("link", { name: "Feedback" })).toHaveAttribute(
+      "href",
+      "https://docs.google.com/forms/d/e/1FAIpQLScB-lHALXGdxMAiKmNXcKmvKvsm1a771UO3Yxg8R6yzdcS1jg/viewform?usp=dialog",
+    );
   });
 
   it("renders About section with Team, Release Notes, and GitHub links", () => {
@@ -73,10 +76,5 @@ describe("Footer", () => {
     const githubLink = screen.getByRole("link", { name: "GitHub" });
     expect(githubLink).toHaveAttribute("href", "https://github.com/YaleComputerSociety/yaleclubs");
     expect(githubLink).toHaveAttribute("target", "_blank");
-  });
-
-  it("renders the disclaimer text", () => {
-    render(<Footer />);
-    expect(screen.getByText(/Yale is a registered trademark/i)).toBeInTheDocument();
   });
 });
